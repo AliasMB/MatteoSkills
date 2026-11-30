@@ -7,3 +7,17 @@ Questa nota vale solo per lavorare sulla repo: non fa parte di nessun plugin e n
 - Prima del commit: `claude plugin validate .` deve passare.
 - Percorsi a file della skill: usa `${CLAUDE_SKILL_DIR}`, mai percorsi assoluti.
 - Descrizioni delle skill: corte, prima cosa fa poi "Usa quando…" con le parole che Matteo usa davvero.
+
+## Agent skills
+
+### Issue tracker
+
+Issue su GitHub Issues di `AliasMB/MatteoSkills`, tramite `gh`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Etichette predefinite: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` + `docs/adr/` in radice, creati solo quando servono. See `docs/agents/domain.md`.
