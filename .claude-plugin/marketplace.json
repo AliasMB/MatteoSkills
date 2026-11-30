@@ -13,7 +13,7 @@
     {
       "name": "matteo-siemens",
       "source": "./plugins/matteo-siemens",
-      "description": "Siemens TIA Portal: blocchi SCL standard e safety."
+      "description": "Siemens TIA Portal: blocchi SCL standard e safety; server MCP con estensioni HMI WinCC Unified (installazione e uso)."
     },
     {
       "name": "matteo-beckhoff",
