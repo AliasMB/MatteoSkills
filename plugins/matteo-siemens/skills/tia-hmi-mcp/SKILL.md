@@ -19,8 +19,10 @@ Fork `AliasMB/tia-portal-mcp`, tag `v4.5.0-hmi.1` (base Czarnak v4.5.0). Solo TI
 
 ## Leggi solo il file che serve
 
+I file stanno nella cartella `references/` di questa skill:
+
 | Compito | File |
 |---|---|
-| Installare, aggiornare, registrare il server per un progetto, primo collegamento | `${CLAUDE_SKILL_DIR}/references/install.md` |
-| Creare o modificare oggetti pagina (forme JSON, esempi) | `${CLAUDE_SKILL_DIR}/references/hmi-write.md` |
-| Capire cosa Portal accetta, rifiuta o ignora; Simulazione | `${CLAUDE_SKILL_DIR}/references/v21-facts.md` |
+| Installare, aggiornare, registrare il server per un progetto, primo collegamento | `references/install.md` |
+| Creare o modificare oggetti pagina (forme JSON, esempi) | `references/hmi-write.md` |
+| Capire cosa Portal accetta, rifiuta o ignora; Simulazione | `references/v21-facts.md` |

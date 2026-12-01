@@ -73,8 +73,10 @@ assenza e copertura mancante.
 
 ## Come si esegue
 
+Lo script sta nella cartella `scripts/` di questa skill:
+
 ```powershell
-python "${CLAUDE_SKILL_DIR}\scripts\giornata.py" --giorno 2026-06-24 --config "$env:USERPROFILE\Documents\AI_Projects\Varie\ActivityLog\commesse.json" --out foglio.md
+python "scripts\giornata.py" --giorno 2026-06-24 --config "$env:USERPROFILE\Documents\AI_Projects\Varie\ActivityLog\commesse.json" --out foglio.md
 ```
 
 `--config` va **sempre** passato: senza, oltre ai contesti si perde anche la
@@ -325,7 +327,7 @@ attribuita" — perché nessun automatismo può giudicare se un titolo è lavoro
 svago, va mostrato a Matteo e basta.
 
 ```powershell
-python "${CLAUDE_SKILL_DIR}\scripts\analisi_altro.py"
+python "scripts\analisi_altro.py"
 ```
 
 **Confronto storico**: nell'analisi del 06/08/2026 il pool senza aggancio

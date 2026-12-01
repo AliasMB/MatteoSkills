@@ -1,19 +1,52 @@
 # MatteoSkills
 
-Marketplace di plugin per Claude Code.
+Marketplace e raccolta di plugin per **Claude Code** e **Google Antigravity**.
 
 | Plugin | Contenuto |
 |---|---|
 | `matteo-core` | Contratto di lavoro e attivazione di `coding-rules` e `checks.cmd` del repo dopo ogni modifica (hook), `coding-rules` con `sync` delle regole di review nel repo e blocco di `code-review` su copia non aggiornata, `activity-log` |
-| `matteo-siemens` | `tia-portal-scl-blocks` |
+| `matteo-siemens` | `tia-portal-scl-blocks`, `tia-hmi-mcp` |
 | `matteo-beckhoff` | `twincat-st` |
 | `matteo-omron` | `omron-sysmac` |
 | `matteo-setup` | `llm-env-setup` |
 
-```
+## Installazione e aggiornamento
+
+### Claude Code
+
+```sh
 claude plugin marketplace add AliasMB/MatteoSkills
 claude plugin install matteo-core@matteo-skills
 ```
+
+Installa allo stesso modo gli altri plugin (`matteo-siemens@matteo-skills`, `matteo-beckhoff@matteo-skills`, `matteo-omron@matteo-skills`, `matteo-setup@matteo-skills`). Per aggiornare usa `claude plugin marketplace update matteo-skills` e `claude plugin update <plugin>@matteo-skills`.
+
+### Google Antigravity
+
+Clona il repository in locale e registra `<clone>/plugins` in `~/.gemini/config/plugins.json`. Tutti e 5 i plugin si attivano globalmente senza symlink (funziona anche su Windows):
+
+- **Windows (PowerShell):**
+  ```powershell
+  git clone https://github.com/AliasMB/MatteoSkills.git
+  .\MatteoSkills\scripts\install-antigravity.ps1
+  ```
+- **Linux / macOS:**
+  ```sh
+  git clone https://github.com/AliasMB/MatteoSkills.git
+  ./MatteoSkills/scripts/install-antigravity.sh
+  ```
+
+Oppure aggiungi a mano in `~/.gemini/config/plugins.json`:
+
+```json
+{
+  "entries": [
+    { "path": "<percorso-clone-locale>/MatteoSkills/plugins" }
+  ]
+}
+```
+
+Per aggiornare su Antigravity basta `git pull` dentro il clone locale. Se hai copie manuali precedenti in `~/.gemini/config/plugins/matteo-*`, rimuovile: la discovery globale in `~/.gemini/config/plugins/` ha precedenza su `plugins.json` e oscurerebbe gli aggiornamenti del clone.
 
 ## Come lavorano insieme a mattpocock-skills
 
@@ -22,9 +55,9 @@ Il flusso di lavoro è quello di mattpocock-skills: `/to-spec` → `/to-tickets`
 | Momento | Chi scatta | Cosa fa |
 |---|---|---|
 | Apertura sessione | `inject.js`, `coding-rules.js` (`SessionStart`) | inserisce `matteo-habits.md`; una riga se la cartella di lavoro contiene codice |
-| Prima modifica di un file di codice nella sessione | `coding-rules.js` (`PreToolUse` Edit/Write) | inserisce `progettazione.md` + il file di progettazione del linguaggio (es. `progettazione-plc.md`), se `coding-rules` non è già caricata; nel repo git lancia `sync --check` e riporta l'esito |
-| Dopo ogni modifica | `checks.js` (`PostToolUse`) | lancia `checks.cmd --file <file>` del repo, se esiste; un errore torna all'LLM |
-| Prima di `code-review` (tool Skill o comando `/`) | `coding-rules.js` (`PreToolUse` Skill, `UserPromptSubmit`) | `sync --check`: copia non `aggiornata` → review bloccata con motivo e azione; copia `aggiornata` → inserisce i percorsi dei file di progettazione da passare al sotto-agente Standards |
+| Prima modifica di un file di codice nella sessione | `coding-rules.js` (`PreToolUse` `Edit`/`Write` o `edit_file`/`write_file`) | inserisce `progettazione.md` + il file di progettazione del linguaggio (es. `progettazione-plc.md`), se `coding-rules` non è già caricata; nel repo git lancia `sync --check` e riporta l'esito |
+| Dopo ogni modifica | `checks.js` (`PostToolUse` `Edit`/`Write` o `edit_file`/`write_file`) | lancia `checks.cmd --file <file>` del repo, se esiste; un errore torna all'LLM |
+| Prima di `code-review` (tool Skill o comando `/`) | `coding-rules.js` (`PreToolUse` Skill, `UserPromptSubmit` / `PreInvocation`) | `sync --check`: copia non `aggiornata` → review bloccata con motivo e azione; copia `aggiornata` → inserisce i percorsi dei file di progettazione da passare al sotto-agente Standards |
 
 `sync` (skill `coding-rules`) copia nel repo di lavoro solo le regole di review:
 

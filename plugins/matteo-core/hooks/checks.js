@@ -14,15 +14,19 @@ function gitRoot(dir) {
 
 let ev;
 try { ev = JSON.parse(fs.readFileSync(0, 'utf8')); } catch { process.exit(0); }
-const rel = ev.tool_input && ev.tool_input.file_path;
-if (!rel) process.exit(0);
-const file = path.resolve(ev.cwd || process.cwd(), rel);
+const isAgy = Boolean(ev && (ev.hookEventName || ev.conversationId || ev.toolCall || ev.workspacePaths));
+const ok = () => { if (isAgy) process.stdout.write('{}'); process.exit(0); };
+const rel = (ev.toolCall && ev.toolCall.args && (ev.toolCall.args.Path || ev.toolCall.args.path || ev.toolCall.args.file_path))
+  || (ev.tool_input && ev.tool_input.file_path);
+if (!rel) ok();
+const base = ev.cwd || (ev.workspacePaths && ev.workspacePaths[0]) || process.cwd();
+const file = path.resolve(base, rel);
 const root = gitRoot(path.dirname(file));
 const script = root && path.join(root, 'checks.cmd');
-if (!script || !fs.existsSync(script)) process.exit(0);
+if (!script || !fs.existsSync(script)) ok();
 
 // .cmd richiede la shell; con /s cmd toglie solo le virgolette esterne, i percorsi con spazi restano quotati.
 const r = spawnSync(`"${script}" --file "${file}"`, { cwd: root, shell: true, encoding: 'utf8', timeout: 120000 });
-if (r.status === 0) process.exit(0);
+if (r.status === 0) ok();
 process.stderr.write(`checks.cmd fallito su ${file} (uscita ${r.status}):\n${r.stdout || ''}${r.stderr || ''}${r.error ? r.error.message : ''}`);
 process.exit(2);

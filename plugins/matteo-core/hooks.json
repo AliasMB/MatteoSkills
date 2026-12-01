@@ -1,0 +1,49 @@
+{
+  "matteo-habits": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node hooks/inject.js"
+      }
+    ]
+  },
+  "coding-rules": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node hooks/coding-rules.js"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hooks/coding-rules.js"
+          }
+        ]
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node hooks/coding-rules.js"
+      }
+    ]
+  },
+  "checks": {
+    "PostToolUse": [
+      {
+        "matcher": "edit_file|write_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node hooks/checks.js",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}

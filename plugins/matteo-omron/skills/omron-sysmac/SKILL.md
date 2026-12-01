@@ -5,7 +5,7 @@ description: "Legge, cerca e confronta progetti Omron Sysmac Studio (NJ/NX) dall
 
 # Omron Sysmac — consultazione e scrittura progetti
 
-Script: `${CLAUDE_SKILL_DIR}/scripts/sysmac.py` (Python stdlib, lanciare con `python -I`). Sola lettura su `C:\OMRON\Data`.
+Script: `scripts/sysmac.py` nella cartella di questa skill (Python stdlib, lanciare con `python -I`). Sola lettura su `C:\OMRON\Data`.
 
 **Per scrivere un progetto o convertirne uno da CX-Programmer leggi `references/scrivere-progetto.md`.** In breve: si genera un XML IEC 61131-10 e Matteo lo importa da `Tools` > `IEC 61131-10 XML` > `Import`. Provato solo su logica a bit senza motion (NX1P2, 1.64): motion, EtherCAT, FB utente e il resto sono ancora da provare, e va detto a Matteo prima di usarli.
 
@@ -13,7 +13,7 @@ Script: `${CLAUDE_SKILL_DIR}/scripts/sysmac.py` (Python stdlib, lanciare con `py
 
 1. **Trova il progetto**
    ```
-   python -I ${CLAUDE_SKILL_DIR}/scripts/sysmac.py list <filtro>
+   python -I scripts/sysmac.py list <filtro>
    ```
    Righe: GUID breve, data `.oem`, `APERTO` (lock attivo in Sysmac), sorgente (`SOL` = cache Solution, `VC:<cartella>` = repo version control), nome soluzione, CPU.
    Più versioni della stessa commessa: di solito la più recente / quella APERTA. Se non è ovvio quale versione intende Matteo, chiediglielo prima di analizzare.

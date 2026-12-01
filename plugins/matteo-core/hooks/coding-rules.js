@@ -119,21 +119,39 @@ function syncAction(repo, r) {
   return `${r.text}. ${r.code ? act : ''}`.trim();
 }
 
+function isAgy(ev) {
+  return Boolean(ev && (ev.hookEventName || ev.conversationId || ev.toolCall || ev.workspacePaths));
+}
+
+function cwdOf(ev) {
+  return ev.cwd || (ev.workspacePaths && ev.workspacePaths[0]) || process.cwd();
+}
+
 function preToolUse(ev) {
-  if (ev.tool_name === 'Skill') return codeReview(ev, ev.tool_input && ev.tool_input.skill);
-  const file = ev.tool_input && ev.tool_input.file_path;
+  const agy = isAgy(ev);
+  const toolName = (ev.toolCall && ev.toolCall.name) || ev.tool_name;
+  const toolInput = (ev.toolCall && ev.toolCall.args) || ev.tool_input || {};
+  if (!agy && toolName === 'Skill') return codeReview(ev, toolInput.skill);
+  const file = toolInput.Path || toolInput.path || toolInput.file_path;
   const lang = file && langOf(file);
-  if (!lang) return;
-  const state = path.join(os.tmpdir(), `matteo-coding-rules-${String(ev.session_id).replace(/[^\w-]/g, '_')}.json`);
+  if (!lang) {
+    if (agy) process.stdout.write(JSON.stringify({ decision: 'allow' }));
+    return;
+  }
+  const sessionId = ev.conversationId || ev.session_id;
+  const state = path.join(os.tmpdir(), `matteo-coding-rules-${String(sessionId).replace(/[^\w-]/g, '_')}.json`);
   let done = [];
   try { done = JSON.parse(fs.readFileSync(state, 'utf8')); } catch {}
-  const repo = gitRoot(path.dirname(path.resolve(ev.cwd || process.cwd(), file)));
+  const repo = gitRoot(path.dirname(path.resolve(cwdOf(ev), file)));
   const todo = ['generale', ...(DESIGN[lang] ? [lang] : []), ...(repo ? [`sync:${repo}`] : [])].filter(k => !done.includes(k));
-  if (!todo.length) return;
+  if (!todo.length) {
+    if (agy) process.stdout.write(JSON.stringify({ decision: 'allow' }));
+    return;
+  }
   fs.writeFileSync(state, JSON.stringify([...done, ...todo]));
   const out = [];
   const rules = todo.filter(k => !k.startsWith('sync:'));
-  if (rules.length && !codingRulesLoaded(ev.transcript_path)) {
+  if (rules.length && !codingRulesLoaded(ev.transcriptPath || ev.transcript_path)) {
     out.push(`Prima modifica di codice ${lang} nella sessione: regole di progettazione (mappa completa nella skill \`coding-rules\`).`);
     out.push(...rules.map(k => {
       const [plugin, skill, name] = k === 'generale' ? ['matteo-core', 'coding-rules', 'progettazione.md'] : DESIGN[k];
@@ -142,15 +160,26 @@ function preToolUse(ev) {
     }));
   }
   if (todo.includes(`sync:${repo}`)) out.push(`Copia delle regole nel repo (sync --check): ${syncAction(repo, syncCheck(repo))}`);
-  if (out.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: {
-    hookEventName: 'PreToolUse', additionalContext: out.join('\n\n') } }));
+  if (agy) {
+    process.stdout.write(JSON.stringify({ decision: 'allow', ...(out.length ? { reason: out.join('\n\n') } : {}) }));
+  } else if (out.length) {
+    process.stdout.write(JSON.stringify({ hookSpecificOutput: {
+      hookEventName: 'PreToolUse', additionalContext: out.join('\n\n') } }));
+  }
 }
 
 // Prima di code-review: copia non aggiornata -> blocco con motivo e azione.
 function codeReview(ev, name) {
-  if (!/(^|:)code-review$/.test(String(name || ''))) return;
-  const repo = gitRoot(ev.cwd || process.cwd());
-  if (!repo) return;
+  const agy = isAgy(ev);
+  if (!/(^|:)code-review$/.test(String(name || ''))) {
+    if (agy) process.stdout.write('{}');
+    return;
+  }
+  const repo = gitRoot(cwdOf(ev));
+  if (!repo) {
+    if (agy) process.stdout.write('{}');
+    return;
+  }
   const r = syncCheck(repo);
   if (r.code === 0) {
     const files = designPaths(repo);
@@ -162,30 +191,54 @@ function codeReview(ev, name) {
       + 'questi file di progettazione, insieme ai file degli standard del repo. Passa i percorsi, non il testo: '
       + `il sotto-agente li legge da solo.\n${files.map(f => `- ${f}`).join('\n')}`);
     if (missing.length) ctx.push(`Riporta a Matteo nella review:\n${missing.join('\n')}`);
-    if (ctx.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: {
-      hookEventName: ev.hook_event_name, additionalContext: ctx.join('\n\n') } }));
+    if (agy) {
+      process.stdout.write(JSON.stringify(ctx.length
+        ? { injectSteps: [{ systemMessage: { systemMessage: ctx.join('\n\n') } }] }
+        : {}));
+    } else if (ctx.length) {
+      process.stdout.write(JSON.stringify({ hookSpecificOutput: {
+        hookEventName: ev.hook_event_name, additionalContext: ctx.join('\n\n') } }));
+    }
     return;
   }
   // Controllo non eseguito: non è una copia vecchia, code-review parte con l'avviso.
-  if (r.code === null) return process.stdout.write(JSON.stringify({ hookSpecificOutput: {
-    hookEventName: ev.hook_event_name, additionalContext: `Prima di code-review: ${syncAction(repo, r)}` } }));
+  if (r.code === null) {
+    const msg = `Prima di code-review: ${syncAction(repo, r)}`;
+    if (agy) return process.stdout.write(JSON.stringify({ injectSteps: [{ systemMessage: { systemMessage: msg } }] }));
+    return process.stdout.write(JSON.stringify({ hookSpecificOutput: {
+      hookEventName: ev.hook_event_name, additionalContext: msg } }));
+  }
   const reason = `code-review bloccata: copia delle regole nel repo non aggiornata. ${syncAction(repo, r)}`;
+  if (agy) {
+    return process.stdout.write(JSON.stringify({
+      injectSteps: [{ errorMessage: { userMessage: reason } }],
+      terminationBehavior: 'terminate',
+    }));
+  }
   process.stdout.write(JSON.stringify(ev.hook_event_name === 'UserPromptSubmit'
     ? { decision: 'block', reason }
     : { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }));
 }
 
 function sessionStart(ev) {
-  const langs = langsIn(ev.cwd || process.cwd());
-  if (langs.length) process.stdout.write(`Repo con codice ${langs.join(', ')}: prima di progettare carica \`coding-rules\`.\n`);
+  const langs = langsIn(cwdOf(ev));
+  if (langs.length) {
+    const msg = `Repo con codice ${langs.join(', ')}: prima di progettare carica \`coding-rules\`.\n`;
+    if (isAgy(ev)) process.stdout.write(JSON.stringify({ injectSteps: [{ systemMessage: { systemMessage: msg } }] }));
+    else process.stdout.write(msg);
+  } else if (isAgy(ev)) {
+    process.stdout.write('{}');
+  }
 }
 
 try {
   const ev = JSON.parse(fs.readFileSync(0, 'utf8'));
-  if (ev.hook_event_name === 'SessionStart') sessionStart(ev);
-  else if (ev.hook_event_name === 'PreToolUse') preToolUse(ev);
-  else if (ev.hook_event_name === 'UserPromptSubmit') {
-    const m = /^\s*\/(\S+)/.exec(ev.prompt || '');
+  const eventName = ev.hookEventName || ev.hook_event_name;
+  if (eventName === 'SessionStart') sessionStart(ev);
+  else if (eventName === 'PreToolUse') preToolUse(ev);
+  else if (eventName === 'UserPromptSubmit' || eventName === 'PreInvocation') {
+    const m = /^\s*\/(\S+)/.exec(ev.lastUserInput || ev.prompt || '');
     if (m) codeReview(ev, m[1]);
+    else if (isAgy(ev)) process.stdout.write('{}');
   }
 } catch {} // un hook di contesto non deve mai bloccare la sessione

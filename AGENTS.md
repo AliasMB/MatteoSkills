@@ -4,10 +4,10 @@ Questa nota vale solo per lavorare sulla repo: non fa parte di nessun plugin e n
 
 Come gli hook, `sync` e `code-review` lavorano insieme: `README.md`.
 
-- **Versioning obbligatorio:** ogni modifica a un file dentro `plugins/<nome>/` richiede di alzare `version` in `plugins/<nome>/.claude-plugin/plugin.json`, nello stesso commit. Semver: patch = correzione/testo, minor = contenuto o skill nuova, major = rinomina/rimozione di skill o plugin. Senza il bump gli utenti non ricevono l'aggiornamento.
-- La versione sta solo in `plugin.json`, non in `.claude-plugin/marketplace.json`.
-- Il pre-commit (`.githooks/pre-commit`, attivo con `git config core.hooksPath .githooks`) controlla bump, `claude plugin validate .` e test unitari degli script.
-- Percorsi a file della skill: usa `${CLAUDE_SKILL_DIR}`, mai percorsi assoluti.
+- **Versioning obbligatorio:** ogni modifica a un file dentro `plugins/<nome>/` richiede di alzare `version` in `plugins/<nome>/.claude-plugin/plugin.json` e tenere allineato `plugins/<nome>/.antigravity-plugin/plugin.json` (`node scripts/sync-manifests.js`), nello stesso commit. Semver: patch = correzione/testo, minor = contenuto o skill nuova, major = rinomina/rimozione di skill o plugin. Senza il bump gli utenti non ricevono l'aggiornamento.
+- La versione sta solo nei `plugin.json` dei plugin, non in `.claude-plugin/marketplace.json`.
+- Il pre-commit (`.githooks/pre-commit`, attivo con `git config core.hooksPath .githooks`) controlla bump, allineamento dei manifest Antigravity (`node scripts/sync-manifests.js --check`), validità JSON di `plugins/matteo-core/hooks.json`, `claude plugin validate .` e test unitari degli script.
+- Percorsi a file della skill: usa percorsi relativi alla cartella della skill (`references/...`, `scripts/...`), mai percorsi assoluti né `${CLAUDE_SKILL_DIR}`.
 - Descrizioni delle skill: corte, prima cosa fa poi "Usa quando…" con le parole che Matteo usa davvero.
 
 ## Agent skills

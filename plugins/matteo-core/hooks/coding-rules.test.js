@@ -282,3 +282,88 @@ test('SessionStart rileva TwinCAT oltre 4 livelli e da .tsproj', () => {
   fs.writeFileSync(path.join(proj, 'Machine.tsproj'), '');
   assert.match(run({ hook_event_name: 'SessionStart', cwd: proj }), /twincat-st/);
 });
+
+function agyEdit(file, conversationId = 'agy-1', workspace = path.dirname(file), tool = 'edit_file') {
+  return hook({
+    hookEventName: 'PreToolUse',
+    conversationId,
+    workspacePaths: [workspace],
+    toolCall: { id: 'tc1', name: tool, args: { Path: file } },
+  });
+}
+
+const agyPrompt = (workspace, text) => hook({
+  hookEventName: 'PreInvocation',
+  conversationId: 'agy-r',
+  workspacePaths: [workspace],
+  lastUserInput: text,
+});
+
+test('Antigravity SessionStart: cartella con codice TwinCAT -> injectSteps systemMessage', () => {
+  const ws = mkdir();
+  fs.mkdirSync(path.join(ws, 'PLC'), { recursive: true });
+  fs.writeFileSync(path.join(ws, 'PLC', 'FB_Motor.TcPOU'), '');
+  const out = hook({ hookEventName: 'SessionStart', conversationId: 'a1', workspacePaths: [ws] });
+  assert.strictEqual(out.injectSteps.length, 1);
+  const msg = out.injectSteps[0].systemMessage.systemMessage;
+  assert.match(msg, /twincat-st/);
+  assert.match(msg, /coding-rules/);
+});
+
+test('Antigravity SessionStart: cartella senza codice -> {}', () => {
+  const ws = mkdir();
+  fs.writeFileSync(path.join(ws, 'note.md'), '# note');
+  assert.deepStrictEqual(hook({ hookEventName: 'SessionStart', conversationId: 'a1', workspacePaths: [ws] }), {});
+});
+
+test('Antigravity PreToolUse: prima modifica in repo git -> allow + reason con progettazione e sync --check', () => {
+  const repo = gitRepo();
+  const out = agyEdit(path.join(repo, 'PLC', 'FB_Motor.TcPOU'), 'agy-first', repo);
+  assert.strictEqual(out.decision, 'allow');
+  assert.match(out.reason, /^# Progettazione$/m);
+  assert.match(out.reason, /# Progettazione PLC/);
+  assert.match(out.reason, /CODING_STANDARDS\.md: mancante/);
+});
+
+test('Antigravity PreToolUse: seconda modifica nella stessa conversazione -> allow senza reason', () => {
+  const repo = gitRepo();
+  agyEdit(path.join(repo, 'PLC', 'FB_Motor.TcPOU'), 'agy-second', repo);
+  const out = agyEdit(path.join(repo, 'PLC', 'FB_Valve.TcPOU'), 'agy-second', repo, 'write_file');
+  assert.deepStrictEqual(out, { decision: 'allow' });
+});
+
+test('Antigravity PreToolUse: file .md -> allow senza reason e non consuma la prima volta', () => {
+  const outMd = agyEdit('C:/repo/README.md', 'agy-md', 'C:/repo');
+  assert.deepStrictEqual(outMd, { decision: 'allow' });
+  const outPy = agyEdit('C:/repo/main.py', 'agy-md', 'C:/repo');
+  assert.strictEqual(outPy.decision, 'allow');
+  assert.match(outPy.reason, /^# Progettazione$/m);
+});
+
+test('Antigravity PreInvocation: /code-review con copia mancante -> errorMessage + terminate', () => {
+  const repo = gitRepo();
+  const out = agyPrompt(repo, '/code-review');
+  assert.strictEqual(out.terminationBehavior, 'terminate');
+  assert.match(out.injectSteps[0].errorMessage.userMessage, /CODING_STANDARDS\.md: mancante/);
+});
+
+test('Antigravity PreInvocation: /code-review con copia aggiornata -> injectSteps con percorsi assoluti', () => {
+  const repo = gitRepo();
+  syncWrite(repo);
+  const out = agyPrompt(repo, '/mattpocock-skills:code-review HEAD~1');
+  assert.strictEqual(out.terminationBehavior, undefined);
+  const msg = out.injectSteps[0].systemMessage.systemMessage;
+  assert.match(msg, /sotto-agente Standards/);
+  const files = msg.split('\n').filter(l => l.startsWith('- ')).map(l => l.slice(2));
+  assert.deepStrictEqual(files, [
+    path.join(CORE, 'skills', 'coding-rules', 'references', 'progettazione.md'),
+    path.join(BECKHOFF, 'skills', 'twincat-st', 'references', 'progettazione-plc.md'),
+  ]);
+});
+
+test('Antigravity PreInvocation: prompt normale, altra slash skill o fuori da git -> {}', () => {
+  const repo = gitRepo();
+  assert.deepStrictEqual(agyPrompt(repo, 'fai la code-review dopo'), {});
+  assert.deepStrictEqual(agyPrompt(repo, '/tdd'), {});
+  assert.deepStrictEqual(agyPrompt(mkdir(), '/code-review'), {});
+});
