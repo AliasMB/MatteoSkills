@@ -10,26 +10,23 @@ Per ogni struttura aggiunta (interfaccia, FB o classe base, metodo generico, par
 - (b) una variazione già presente nel codice, detta da Matteo o scritta nella spec o nel ticket;
 - (c) serve a provare il codice senza macchina (simulazione nei test).
 
-Un cambiamento solo possibile in futuro non è un caso.
-
 ## Involucri da togliere
 
-Una struttura che nasconde poco dietro un'interfaccia grande, o che inoltra le chiamate a un altro elemento, va sempre tolta: il chiamante chiama direttamente il codice che fa il lavoro.
+Un involucro inoltra le chiamate dietro un'interfaccia grande e aggiunge poca logica propria. Toglilo sempre: il chiamante chiama direttamente il codice che fa il lavoro.
 
 ## Aggiunte ed eccezioni ai code smell di Fowler
 
-La lista dei code smell di Fowler resta valida. Queste righe la completano:
+La lista dei code smell di Fowler resta valida, con queste aggiunte:
 
-- **Speculative Generality**: la misura è il caso (a), (b) o (c), non l'intuito. Struttura senza caso = smell.
-- **Middle Man**: non è un giudizio caso per caso. Un involucro senza logica propria si toglie sempre.
-- **Mysterious Name**: anche un nome diverso da quello del concetto in `GLOSSARY.md`, o un termine che non è nel glossario.
-- **Duplicated Code**: confronta anche con il codice già presente nel repo e nelle librerie del progetto, non solo dentro la modifica.
+- **Speculative Generality**: misurala con il caso (a), (b) o (c). Una struttura senza caso è uno smell.
+- **Middle Man**: un involucro si toglie sempre, non caso per caso.
+- **Mysterious Name**: segnala anche un nome diverso da quello del concetto in `GLOSSARY.md`.
 
 Le eccezioni di un linguaggio stanno nel suo file `docs/standards/<linguaggio>.md` e valgono solo per quel linguaggio.
 
 ## Duplicazione
 
-Codice che ripete una logica già presente nel repo o in una libreria usata: segnala dove sta l'originale e proponi di usarlo.
+Confronta il codice nuovo anche con il codice del repo e delle librerie del progetto, non solo dentro la modifica. Se ripete una logica che esiste già, segnala dove sta l'originale e proponi di usarlo.
 
 ## Complessità
 

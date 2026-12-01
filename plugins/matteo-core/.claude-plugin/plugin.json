@@ -1,6 +1,6 @@
 {
   "name": "matteo-core",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "description": "Contratto di lavoro con Matteo (hook a ogni sessione), mappa delle regole di codice, checks.cmd del repo dopo ogni modifica e consuntivo ore ActivityWatch.",
   "author": {
     "name": "Matteo Ballan"
