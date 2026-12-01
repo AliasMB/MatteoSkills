@@ -2,6 +2,18 @@
 
 Diario del lavoro sulla repo `AliasMB/MatteoSkills`. Fino al 2026-12-01 il lavoro era tracciato solo nelle issue GitHub e nei commit.
 
+## 2026-12-01 — issue #15, regole generali di progettazione e review (Claude Code)
+
+Fatto:
+- `plugins/matteo-core/skills/coding-rules/references/progettazione.md` (criterio (a)/(b)/(c) come vincolo, niente involucri, cerca prima di scrivere, commenti mentre scrivi, nomi da `GLOSSARY.md`) e `review.md` (domanda (a)/(b)/(c), involucri da togliere, aggiunte a Fowler: Speculative Generality, Middle Man, Mysterious Name; duplicazione anche verso repo e librerie; complessità senza numeri; niente sui commenti). Fonte: issue #4, risoluzione del 2026-11-30. Commit `03774e8`, fix della review in `e8b2d5c`.
+- Review su due assi fatta: tolti doppioni, tre regole non presenti nelle decisioni e la riga sui titoli `// ====` / salti `// ==>` (controllo meccanico, sta nel linter).
+- Con il sì di Matteo: tolto l'esempio dei cilindri da `progettazione.md` (`c38304a`). Motivo: la regola spiega già il ragionamento; un esempio solo rischia di essere copiato nella forma. Un esempio entra solo dalla Retro, dopo errori ripetuti.
+- `c38304a` è andato su `origin` senza bump (il `sed` cercava 1.8.1, l'altra sessione aveva già 1.9.0): corretto con `matteo-core` 1.9.1. Push su `origin/main` (compresi i commit dell'altra sessione su #16). Issue #15 chiusa.
+
+Da verificare:
+- Regola senza esempio: la prova `code-review` dell'issue #17 dice se basta.
+- Bump di versione con `sed` su un valore atteso: se il valore è cambiato non fa niente e non dà errore. Controllare sempre `plugin.json` dopo il bump.
+
 ## 2026-12-01 — issue #16, regole PLC di progettazione e review (Claude Code)
 
 Fatto:
