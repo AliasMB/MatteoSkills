@@ -1,4 +1,4 @@
-// PostToolUse (Edit/Write): lancia `checks.cmd --file <percorso>` dalla radice del repo git del file toccato.
+// PostToolUse (Edit/Write/MultiEdit): lancia `checks.cmd --file <percorso>` dalla radice del repo git del file toccato.
 // Esito non zero: output su stderr e uscita 2, così l'LLM lo riceve come errore da correggere.
 // Nessun repo git o nessun checks.cmd: esce 0 senza lanciare niente.
 const fs = require('fs'), path = require('path');
@@ -22,7 +22,7 @@ const script = root && path.join(root, 'checks.cmd');
 if (!script || !fs.existsSync(script)) process.exit(0);
 
 // .cmd richiede la shell; con /s cmd toglie solo le virgolette esterne, i percorsi con spazi restano quotati.
-const r = spawnSync(`"${script}" --file "${file}"`, { cwd: root, shell: true, encoding: 'utf8' });
+const r = spawnSync(`"${script}" --file "${file}"`, { cwd: root, shell: true, encoding: 'utf8', timeout: 120000 });
 if (r.status === 0) process.exit(0);
 process.stderr.write(`checks.cmd fallito su ${file} (uscita ${r.status}):\n${r.stdout || ''}${r.stderr || ''}${r.error ? r.error.message : ''}`);
 process.exit(2);
