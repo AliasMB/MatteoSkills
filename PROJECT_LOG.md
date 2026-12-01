@@ -2,6 +2,14 @@
 
 Diario del lavoro sulla repo `AliasMB/MatteoSkills`. Fino al 2026-12-01 il lavoro era tracciato solo nelle issue GitHub e nei commit.
 
+## 2026-12-01 — issue #18, revisione della spec takumi-repo (Claude Code)
+
+- Elenco dei 10 punti emersi nel commento https://github.com/AliasMB/MatteoSkills/issues/18#issuecomment-7313142110.
+- Con l'ok di Matteo aggiornati i corpi di takumi-repo#3, #4 (interfaccia `checks.cmd --file` attesa dall'hook), #6 (`// ==>` segnalato; nelle dichiarazioni solo commento sulla stessa riga), #8 (convenzione factory in `progettazione-plc.md`), #10 (elenco progettazione nel blocco, copia `vecchia` a ogni bump dei plugin). Nessun ticket aggiunto o tolto.
+
+Da verificare:
+- Punto 8 aperto: `sync --check` su takumi-repo rileva anche `python` e `powershell` → due `RIFERIMENTO MANCANTE` in ogni `code-review`. Decisione di Matteo per takumi-repo#10. #18 resta aperta fino alla decisione; poi si chiude #10.
+
 ## 2026-12-01 — issue #17, prova end-to-end su un repo usa e getta (Claude Code)
 
 Fatto:
