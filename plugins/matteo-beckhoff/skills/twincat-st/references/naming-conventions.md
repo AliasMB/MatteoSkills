@@ -34,6 +34,20 @@ Strictly follow Hungarian notation prefixes and PascalCase for identifiers to ma
 | **Count of bytes** | `cb` | byte count | `cbLength` |
 | **Count of words** | `cw` | word count | `cwRead` |
 
+## Prefixes for FB Parameters and Physical I/O
+
+These prefixes go before the data type prefix.
+
+| Variable | Prefix | Example |
+| :--- | :--- | :--- |
+| FB `VAR_INPUT` | `i_` | `i_bStart` |
+| FB `VAR_OUTPUT` | `o_` | `o_bDone` |
+| FB `VAR_IN_OUT` | `io_` | `io_stRecipe` |
+| Physical input (`AT %I*`) | `IN_` | `IN_bClampExtended` |
+| Physical output (`AT %Q*`) | `OUT_` | `OUT_bClampExtend` |
+
+`IN_` and `OUT_` are only for physical inputs and outputs. Properties take no prefix.
+
 ## Naming Rules
 
 - Object name prefixes are always **UPPER CASE** with underscore `_` as separator (e.g., `FB_GetData`).

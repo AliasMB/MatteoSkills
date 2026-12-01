@@ -24,7 +24,9 @@ Fatto:
 
 Da verificare:
 - `docs/standards/twincat-st.md` nel repo rimanda a `progettazione-plc.md` della skill: il revisore deve caricare la skill `twincat-st` per leggerlo.
-- `naming-conventions.md` non ha i prefissi `i_`/`o_`/`io_` (parametri) e `IN_`/`OUT_` (I/O fisico) che `tcnaming` controlla (TN002, TN003).
+- Chiuso con Matteo (1.9.0): in `naming-conventions.md` aggiunti `i_`/`o_`/`io_` per VAR_INPUT/VAR_OUTPUT/VAR_IN_OUT di un FB e `IN_`/`OUT_` solo per I/O fisico; proprietà senza prefisso. Modificata una delle 7 references che la spec #10 voleva invariate, su richiesta di Matteo.
+- Aperto: variabile dietro una proprietà, la skill dice `sName`, `tcnaming` pretende `_sName` (TN006).
+- Aperto: `tcnaming` TN002 applica `i_`/`o_`/`io_` anche a metodi e funzioni; Matteo ha parlato solo di FB.
 
 ## 2026-12-01 — issue #14, catena e cadenza dei controlli in twincat-st (Claude Code)
 
