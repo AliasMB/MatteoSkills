@@ -15,4 +15,20 @@ Da verificare:
 - `takumi-repo` non ha ancora `.githooks/` né `checks.cmd` (spec AliasMB/takumi-repo#3): la regola su `core.hooksPath` e la riga dei controlli statici non sono ancora provate.
 - Commit non pushati.
 
-Nella stessa giornata un'altra sessione ha lavorato su `matteo-core` (`88f9ea4`, `03774e8`, `e8b2d5c`, `b05cdff`): le sue note vanno aggiunte qui da chi l'ha fatto.
+Nella stessa giornata un'altra sessione ha lavorato su `matteo-core`: issue #13 sotto (`4f52c9b`, `88f9ea4`, `b05cdff`). Le note di `03774e8` ed `e8b2d5c` (regole generali di `coding-rules`) vanno aggiunte da chi le ha scritte.
+
+## 2026-12-01 — issue #13, script sync e blocco di code-review (Claude Code)
+
+Fatto:
+- `plugins/matteo-core/skills/coding-rules/scripts/sync.py` + `test_sync.py` (12 test `unittest`): copia `review.md` → `CODING_STANDARDS.md` e `review-<linguaggio>.md` → `docs/standards/<linguaggio>.md` nel Blocco generato. Uscite: `aggiornata` 0, `mancante` 3, `vecchia` 4, `modificata a mano` 5, `senza marcatori` 6.
+- `scripts/languages.json`: tabella unica dei linguaggi, letta anche da `hooks/coding-rules.js`. Correzione per repo con la riga `coding-rules linguaggi: a, b` in `CODING_STANDARDS.md`.
+- `hooks/coding-rules.js` + `hooks.json`: `sync --check` alla prima modifica di codice per repo (una volta per sessione, deciso con Matteo); blocco di `code-review` su tool Skill (`deny`) e su comando `/` (`UserPromptSubmit`, `block`). Se `sync --check` non gira, `code-review` parte con un avviso.
+- `coding-rules/SKILL.md`: sezioni "Copia nel repo" e "Aggiungere un linguaggio" (stessa struttura di `twincat-st`). Linguaggio senza review → `RIFERIMENTO MANCANTE` + proposta di aggiungerlo; `code-review` non si blocca (deciso con Matteo).
+- `matteo-core` 1.6.1 → 1.9.0 (con i commit dell'altra sessione). Pushato su `origin/main` (anche i commit dell'altra sessione, con l'ok di Matteo). Commento con il piano di test sull'issue #13.
+
+Da verificare:
+- Test reale degli hook dopo l'aggiornamento di tutti i plugin: passi nel commento https://github.com/AliasMB/MatteoSkills/issues/13#issuecomment-7308172689. Issue #13 aperta finché il test non passa.
+- Campo `tool_input.skill` del tool Skill preso dallo schema, non da un evento stampato: il test reale lo conferma.
+- Aperta (nessuna risposta di Matteo): rinominare `RIFERIMENTO MANCANTE` in `ANELLO MANCANTE` in tutti i file? Matteo ha scritto "usa pure anello", senso non chiaro.
+- Nessun avviso per estensioni assenti da `languages.json`: non chiesto.
+- Debito della review: ricerca dei plugin nella cache e scansione dei linguaggi scritte due volte (JS e Python).
