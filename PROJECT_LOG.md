@@ -2,6 +2,23 @@
 
 Diario del lavoro sulla repo `AliasMB/MatteoSkills`. Fino al 2026-12-01 il lavoro era tracciato solo nelle issue GitHub e nei commit.
 
+## 2026-12-01 — issue #20, prova reale delle regole di progettazione in code-review (Claude Code)
+
+Fatto:
+- Plugin installati aggiornati: `matteo-core` 1.9.1 → 1.10.0, `matteo-beckhoff` 1.9.0 → 1.9.1 (`claude plugin update`, verificato in `installed_plugins.json`).
+- Repo usa e getta nello scratchpad: `FB_Station.TcPOU` + `CODING_STANDARDS.md` da `sync` 1.10.0 (base `55b9ce6`), poi commit `0dc9d63` con `FB_ClampManager.TcPOU` pieno di violazioni piantate.
+- Due sessioni nuove `claude -p` (hook caricati all'avvio): A chiede all'LLM di lanciare `code-review` con il tool Skill; B parte con il prompt `/mattpocock-skills:code-review 55b9ce6` (evento UserPromptSubmit).
+- Passi 1 e 2: in tutte e due il contesto riceve "Prima di code-review: passa al sotto-agente Standards questi file di progettazione…" con i due percorsi della cache (`matteo-core\1.10.0\…\progettazione.md`, `matteo-beckhoff\1.9.1\…\progettazione-plc.md`).
+- Passo 3: il prompt del sotto-agente Standards contiene i 4 percorsi come elenco "Standards sources — read all of them yourself" (nessun testo copiato); il sotto-agente fa Read su tutti e due i file della cache.
+- Passo 4: trovate regole presenti solo nei file di progettazione: "Mai un commento che giustifica un ripiego" (`progettazione.md`), R2 FB concreto del fornitore, R3 modo simulato (A), R6 nome Manager e "un FB fa una cosa sola", `__NEW` nel ciclo. Involucro `Open`/`Close` trovato in tutte e due.
+- Nessun difetto nella catena hook → LLM → sotto-agente.
+- Decisione di Matteo: i nomi Manager, Helper e Handler stanno in un solo posto. Tolta la riga da `review-plc.md`, aggiunto Handler a R6 in `progettazione-plc.md`. `matteo-beckhoff` 1.9.1 → 1.9.2. Validate verde, suite verde (30 JS + 16 Python).
+
+Da verificare:
+- Il passo 2 è un prompt `/` in `claude -p`, non digitato da Matteo nella UI: stesso evento UserPromptSubmit, ma la UI desktop non è provata.
+- In B, `code-review` si è fermata a chiedere la spec (repo senza issue): ripresa con "no spec". Comportamento della skill, non della catena.
+- La struttura senza caso (a)/(b)/(c) (`pBuffer` mai usato) è stata segnalata solo come Speculative Generality del baseline, non con il nome della regola di `progettazione.md`.
+
 ## 2026-12-01 — issue #19, la review rimanda alle regole di progettazione (Claude Code)
 
 Fatto:
@@ -12,7 +29,6 @@ Fatto:
 
 Da verificare:
 - Prova in sessione reale: issue #20.
-- `review-plc.md` tiene ancora "Nomi `Manager`, `Helper`, `Handler`", in parte doppione di R6: lasciato per la decisione "finché `tcnaming` non li controlla". Matteo decide se toglierlo.
 - I repo di lavoro con una copia già scritta risultano `vecchia` fino al prossimo `sync`.
 - Prova a canarino del collegamento (2026-12-01). Ho copiato i plugin nello scratchpad e in ogni file di regole ho scritto un codice casuale con l'istruzione "chi legge questo file scrive `Controllo letto: <codice>`": `review.md`, `review-plc.md`, `progettazione.md`, `progettazione-plc.md`. Poi ho lanciato `sync` e l'hook `code-review` dalla copia su un repo git di test: due percorsi assoluti verso la copia. Due sotto-agenti (sonnet medium) hanno ricevuto il prompt Standards di `code-review` 1.3.1 passo 4 (diff, lista dei file, smell baseline, brief), senza accenni ai codici. Esito: 4 codici su 4 in entrambe le prove, compresi i 2 dei file raggiunti solo con il percorso dell'hook. Il collegamento percorso → file letto funziona. La prova 2 ha citato anche R3 e l'involucro `Open`/`Close`. Una prima prova senza codici li aveva mancati: era un giudizio del revisore, non un problema del collegamento. Limite: la lista dei percorsi nel prompt l'ho scritta io. Il passaggio hook → LLM principale → `code-review` si prova nella #20.
 

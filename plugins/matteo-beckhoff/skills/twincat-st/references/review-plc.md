@@ -22,7 +22,6 @@ Questi casi non sono smell in ST. Valgono solo per TwinCAT.
 - Stato che si ramifica: `IF`/`CASE` annidati, più azioni indipendenti nello stesso FB.
 - Macchina a stati con salti avanti e indietro, flusso non lineare. Non contano l'uscita verso errore o reset e il ritorno al primo stato. Proponi sotto-sequenze o una tabella di transizioni chiara. È un giudizio, senza un numero.
 - GVL letta o scritta dentro un FB. Le costanti sono escluse.
-- Nomi `Manager`, `Helper`, `Handler`, finché `tcnaming` non li controlla.
 - `FUNCTION` che restituisce `REFERENCE`, `POINTER` o interfaccia a dati propri (locali o `VAR_OUTPUT`). È ammesso se il dato arriva come parametro. Una `FUNCTION` non usa `VAR_STAT` né GVL.
 - `CASE` senza `ELSE`: un enum può essere esteso o non strict.
 - `BOOL` con un nome che non descrive lo stato `TRUE` (`bEStopOk`, non `bEStopNotPressed`). Il segnale grezzo resta dentro il FB che lo interpreta.

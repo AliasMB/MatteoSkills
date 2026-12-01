@@ -43,7 +43,7 @@ Cosa fare: versioni di libreria esatte nei riferimenti, mai *; un tag git per og
 
 Obiettivo: un junior deve poter mettere in servizio e modificare una macchina standard da solo.
 
-Cosa fare: nomi standard, presi da `GLOSSARY.md` del repo; nomi presi dalla macchina (Gripper, Conveyor), non Manager o Helper; un FB fa una cosa sola; nessun pattern senza un esempio documentato.
+Cosa fare: nomi standard, presi da `GLOSSARY.md` del repo; nomi presi dalla macchina (Gripper, Conveyor), non Manager, Helper o Handler; un FB fa una cosa sola; nessun pattern senza un esempio documentato.
 
 ## Pattern ammessi
 
