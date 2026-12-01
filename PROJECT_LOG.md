@@ -2,6 +2,23 @@
 
 Diario del lavoro sulla repo `AliasMB/MatteoSkills`. Fino al 2026-12-01 il lavoro era tracciato solo nelle issue GitHub e nei commit.
 
+## 2026-12-01 — retro sul lavoro di #11–#20 (Claude Code)
+
+Fatto (non committato, aspetta l'ok di Matteo):
+- `README.md`: sezione "Come lavorano insieme a mattpocock-skills" (hook, `sync`, `code-review`); rimando in `AGENTS.md`/`CLAUDE.md`.
+- `.gitattributes` (`* text=auto eol=lf`); 6 file di `activity-log` e `.gitignore` portati a LF; `matteo-core` 1.10.2 → 1.10.3. Test activity-log 40/40, `validate` verde.
+- Fuori repo: `Beckhoff/CLAUDE.md`/`AGENTS.md` e radice `CLAUDE.md`/`AGENTS.md` citavano `tc-*`, che esistono solo in Codex; ora indicano `twincat-st` per Claude Code e `tc-*` per Codex.
+
+Correzioni di Matteo nelle sessioni (note, non regole):
+- Una frase in un solo file: `RIFERIMENTO MANCANTE` era in `twincat-st` e in matteo-habits; la review ripeteva la progettazione invece di rimandarci.
+- Non scrivere divieti inutili: "non serve dire di non fare controlli, già non scriverlo vuol dire non farlo".
+- Spiegare come ragionare invece di esempi rigidi (esempio dei cilindri tolto).
+- Una prova di collegamento vale solo se dimostra che il file è stato letto (codici canarino), non se il sotto-agente cita regole simili.
+
+Scartato: limitare l'hook di progettazione ai repo git. Il segnale è il codice nella cartella, anche fuori da git; 400 token vanno bene.
+
+- `.githooks/pre-commit`: bump di `version` per ogni plugin in stage, `claude plugin validate .`, test unitari (hook, `test_sync.py`, `test_estrazione.py`); circa 10 s. Provato: senza bump esce 1, con bump 0. Attivato con `core.hooksPath` in questo clone. Le prove dell'ambiente restano su un'istanza nuova (metodo dei codici canarino), senza suite.
+
 ## 2026-12-01 — code-review globale spec #10 e ritocchi matteo-core (Antigravity)
 
 Fatto:
