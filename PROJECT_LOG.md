@@ -101,14 +101,13 @@ Da verificare:
 
 ## 2026-12-01 — issue #13, test reale degli hook (Claude Code)
 
-Sessione con `matteo-core` 1.10.0 installato, uguale alla repo.
+Sessione con `matteo-core` 1.10.0 installato, uguale alla repo. Tutti i passi del commento https://github.com/AliasMB/MatteoSkills/issues/13#issuecomment-7308172689 passati:
+- Passo 1: repo git temporaneo con `FB_Test.TcPOU`, prima `Write` → regole di progettazione + riga `Copia delle regole nel repo (sync --check): CODING_STANDARDS.md: mancante. Aggiorna con …`. Seconda modifica: nessuna ripetizione.
+- Passo 3: tool Skill `mattpocock-skills:code-review` senza `CODING_STANDARDS.md` → negato con motivo e azione. Confermato il campo `tool_input.skill`.
+- Passo 4: dopo `sync` (`aggiornata`), sia tool Skill sia `/mattpocock-skills:code-review` scritto da Matteo partono; l'hook aggiunge il percorso di `progettazione.md`.
+- Passo 5: riga a mano nel blocco → `/` bloccato con `modificata a mano` e "Non sovrascrivere".
+- Passo 2: file cancellato → `/` bloccato con `mancante` e comando `sync`. Confermato che `UserPromptSubmit` scatta sui comandi `/` e che `decision: block` li ferma.
+- `CODING_STANDARDS.md` creato solo per il test e poi cancellato: non va in questa repo (decisione di Matteo).
 
-Fatto (passi del commento https://github.com/AliasMB/MatteoSkills/issues/13#issuecomment-7308172689):
-- Passo 1 OK: repo git temporaneo con `FB_Test.TcPOU`, prima `Write` → regole di progettazione + riga `Copia delle regole nel repo (sync --check): CODING_STANDARDS.md: mancante. Aggiorna con …`. Seconda modifica nella stessa sessione: nessuna ripetizione.
-- Passo 3 OK: tool Skill `mattpocock-skills:code-review` in questa repo (senza `CODING_STANDARDS.md`) → negato con motivo e azione. Confermato il campo `tool_input.skill`.
-
-Da verificare (servono comandi scritti da Matteo):
-- Passo 2: `/mattpocock-skills:code-review` scritto a mano → prompt bloccato (`UserPromptSubmit`).
-- Passo 4: dopo `sync`, review che parte (sia tool Skill sia comando `/`). Il controllo usa la cartella di lavoro della sessione: va fatto in una sessione aperta nel repo di prova, oppure qui dopo un `sync` su questa repo (scrive `CODING_STANDARDS.md`: serve l'ok di Matteo).
-- Passo 5: riga a mano dentro il blocco → blocco con "Non sovrascrivere".
-- Nota: questa repo ha codice javascript senza `review-javascript.md` → `RIFERIMENTO MANCANTE` a ogni review.
+Da verificare:
+- Questa repo ha codice javascript senza `review-javascript.md` → `RIFERIMENTO MANCANTE` a ogni review.
