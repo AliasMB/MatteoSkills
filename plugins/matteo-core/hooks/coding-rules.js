@@ -84,7 +84,7 @@ function preToolUse(ev) {
   const parts = todo.map(k => {
     const [plugin, skill, name] = k === 'generale' ? ['matteo-core', 'coding-rules', 'progettazione.md'] : DESIGN[k];
     const p = k === 'generale' ? path.join(ROOT, 'skills', skill, 'references', name) : skillFile(plugin, skill, name);
-    return p ? fs.readFileSync(p, 'utf8') : `ANELLO MANCANTE: ${name} (cercato da hook coding-rules di matteo-core)`;
+    return p ? fs.readFileSync(p, 'utf8') : `RIFERIMENTO MANCANTE: ${name} (cercato da hook coding-rules di matteo-core)`;
   });
   const head = `Prima modifica di codice ${lang} nella sessione: regole di progettazione (mappa completa nella skill \`coding-rules\`).`;
   process.stdout.write(JSON.stringify({ hookSpecificOutput: {

@@ -125,6 +125,6 @@ test('PreToolUse in cache: prende il file PLC della versione più alta di matteo
   assert.match(editWith(cacheLayout(['1.9.0', '1.10.0'])), /# Progettazione PLC 1\.10\.0/);
 });
 
-test('PreToolUse in cache senza matteo-beckhoff -> ANELLO MANCANTE', () => {
-  assert.match(editWith(cacheLayout([])), /ANELLO MANCANTE: progettazione-plc\.md/);
+test('PreToolUse in cache senza matteo-beckhoff -> RIFERIMENTO MANCANTE', () => {
+  assert.match(editWith(cacheLayout([])), /RIFERIMENTO MANCANTE: progettazione-plc\.md/);
 });

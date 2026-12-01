@@ -18,7 +18,7 @@ Carica solo l'anello del passo in corso.
 
 | Livello | Fase | Dove sta l'anello | Chi lo attiva |
 |---|---|---|---|
-| 0, 1 (e 3 pensato) | Progettazione | `progettazione.md` di questa skill + file di progettazione del linguaggio (`twincat-st` → `progettazione-plc.md`) | hook di `matteo-core` alla prima modifica di un file di codice |
+| 0, 1 | Progettazione | `progettazione.md` di questa skill + file di progettazione del linguaggio (`twincat-st` → `progettazione-plc.md`); test pensati prima con `/mattpocock-skills:tdd` (seam concordati con Matteo) | hook di `matteo-core` alla prima modifica di un file di codice |
 | 2 | Dopo ogni modifica e a ogni commit | linter del repo (`checks.cmd`), comandi nella skill del linguaggio | hook `PostToolUse`, hook git `pre-commit`, CI al push |
 | 3 | Test | test del linguaggio (TwinCAT: TF1140 per categoria), `/mattpocock-skills:tdd` | skill del linguaggio |
 | 4 | Fine task | `CODING_STANDARDS.md` + `docs/standards/<linguaggio>.md` nel repo, `code-review` poi `ponytail-review` (in conflitto vincono gli standard) | fine del task |
@@ -35,7 +35,7 @@ Ricava il significato solo dal codice. Leggi solo i commenti che iniziano con `!
 
 Ogni file cita il prossimo anello per nome di skill o di file, mai con un percorso assoluto. Cercalo con il tool Skill o nella cartella di lavoro. Se non lo trovi, fermati e scrivi:
 
-`ANELLO MANCANTE: <nome> (cercato da <file>)`
+`RIFERIMENTO MANCANTE: <nome> (cercato da <file>)`
 
 Non sostituire l'anello mancante con un ripiego.
 
