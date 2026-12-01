@@ -28,20 +28,20 @@ Se un anello citato qui non esiste, fermati e scrivi `RIFERIMENTO MANCANTE: <nom
 
 | Quando | Controllo |
 |---|---|
-| Dopo ogni modifica e a ogni commit | controlli statici del repo: `checks.cmd --file <percorso>` (lo lancia l'hook `PostToolUse` di `matteo-core`) e hook git `pre-commit`, se il repo li ha |
+| Dopo ogni modifica e a ogni commit | controlli statici del repo (`checks.cmd`, hook git `pre-commit`), se il repo li ha. Gli hook li lanciano da soli. |
 | Prima del build | sintassi ST con la skill `plctools:plc-tools` |
 | Durante il TDD (`/mattpocock-skills:tdd`) | `ci.cmd` filtrato: `TAKUMI_TESTS=<categoria>` e `TEST_MEMORY_SLOWTESTING=0` |
-| Prima di chiudere un ticket | `ci.cmd` completo in `checkMemory`, in background (procedura sotto) |
+| Prima di chiudere un ticket | `ci.cmd` completo in modalità `checkMemory` (`TEST_MEMORY_SLOWTESTING` non impostata), in background (procedura sotto) |
 | Al push | CI sul runner |
 
-Se il repo non ha `checks.cmd` o `ci.cmd`, scrivi `RIFERIMENTO MANCANTE` e chiedi a Matteo quale comando usare.
+Se il repo non ha `ci.cmd`, scrivi `RIFERIMENTO MANCANTE: <comando> (cercato da twincat-st/SKILL.md)` e chiedi a Matteo quale comando usare.
 
 ## Run completo in background
 
 1. Fai un commit locale del lavoro.
-2. Lancia un sotto-agente `haiku` (effort `xhigh`): crea un worktree su quel commit, lancia `ci.cmd` completo, riporta esito e test falliti, cancella il worktree.
+2. Lancia un sotto-agente `haiku`: crea un worktree su quel commit, lancia `ci.cmd` completo, riporta esito e test falliti, cancella il worktree.
 3. Mentre gira: niente altro `ci.cmd`, niente XAE aperto durante il build, niente attivazione su UmRT.
-4. Esito rosso: metti in pausa il lavoro in corso e correggi sul ramo del ticket in chiusura.
+4. Se l'esito è rosso, metti in pausa il lavoro in corso e correggi sul ramo del ticket in chiusura.
 
 ## Regole sui controlli
 
