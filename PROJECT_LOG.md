@@ -28,6 +28,6 @@ Fatto:
 Da verificare:
 - Test reale degli hook dopo l'aggiornamento di tutti i plugin: passi nel commento https://github.com/AliasMB/MatteoSkills/issues/13#issuecomment-7308172689. Issue #13 aperta finché il test non passa.
 - Campo `tool_input.skill` del tool Skill preso dallo schema, non da un evento stampato: il test reale lo conferma.
-- Aperta (nessuna risposta di Matteo): rinominare `RIFERIMENTO MANCANTE` in `ANELLO MANCANTE` in tutti i file? Matteo ha scritto "usa pure anello", senso non chiaro.
+- Chiusa: il marcatore resta `RIFERIMENTO MANCANTE` (testo di allarme); nel testo dei file il concetto si chiama "anello" (decisione di Matteo).
 - Nessun avviso per estensioni assenti da `languages.json`: non chiesto.
 - Debito della review: ricerca dei plugin nella cache e scansione dei linguaggi scritte due volte (JS e Python).
