@@ -79,13 +79,16 @@ function gitRoot(dir) {
 
 // Esito di `sync --check`: { code, text } con code 0 aggiornata, 3-6 copia da sistemare, null se non eseguito.
 function syncCheck(repo) {
+  let last = 'python non trovato';
+  // `python` può essere lo stub del Microsoft Store (uscita 9009): si prova anche `py`.
   for (const py of ['python', 'py']) {
     const r = spawnSync(py, [SYNC, repo, '--check'], { encoding: 'utf8', timeout: 30000 });
     if (r.error && r.error.code === 'ENOENT') continue;
     const text = (r.stdout || '').trim().split(/\r?\n/).filter(Boolean).join('; ');
-    return { code: r.status >= 3 && r.status <= 6 || r.status === 0 ? r.status : null, text: text || (r.stderr || '').trim() };
+    if ([0, 3, 4, 5, 6].includes(r.status)) return { code: r.status, text };
+    last = text || (r.stderr || '').trim() || (r.error ? r.error.message : `uscita ${r.status}`);
   }
-  return { code: null, text: 'python non trovato' };
+  return { code: null, text: last };
 }
 
 function syncAction(repo, r) {
@@ -130,6 +133,9 @@ function codeReview(ev, name) {
   if (!repo) return;
   const r = syncCheck(repo);
   if (r.code === 0) return;
+  // Controllo non eseguito: non è una copia vecchia, code-review parte con l'avviso.
+  if (r.code === null) return process.stdout.write(JSON.stringify({ hookSpecificOutput: {
+    hookEventName: ev.hook_event_name, additionalContext: `Prima di code-review: ${syncAction(repo, r)}` } }));
   const reason = `code-review bloccata: copia delle regole nel repo non aggiornata. ${syncAction(repo, r)}`;
   process.stdout.write(JSON.stringify(ev.hook_event_name === 'UserPromptSubmit'
     ? { decision: 'block', reason }

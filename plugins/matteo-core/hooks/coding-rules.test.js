@@ -210,3 +210,15 @@ test('prompt normale -> niente', () => {
   const repo = gitRepo();
   assert.strictEqual(prompt(repo, 'fai la code-review dopo'), null);
 });
+
+test('code-review con CODING_STANDARDS.md senza marcatori -> deny, non sovrascrivere', () => {
+  const repo = gitRepo();
+  fs.writeFileSync(path.join(repo, 'CODING_STANDARDS.md'), '# scritto a mano\n');
+  const out = skill(repo, 'code-review').hookSpecificOutput;
+  assert.strictEqual(out.permissionDecision, 'deny');
+  assert.match(out.permissionDecisionReason, /senza marcatori.*Non sovrascrivere/);
+});
+
+test('code-review fuori da un repo git -> niente', () => {
+  assert.strictEqual(skill(mkdir(), 'code-review'), null);
+});
