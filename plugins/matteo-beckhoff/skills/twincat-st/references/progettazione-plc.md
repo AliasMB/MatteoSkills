@@ -13,6 +13,8 @@ Le references della skill restano il manuale: questo file le cita per nome, non 
 
 ## Regole R1–R6
 
+R4 non esiste più: i numeri restano quelli del framework.
+
 ### R1. Il nucleo non si tocca per una macchina
 
 Obiettivo: una correzione o un miglioramento del framework deve arrivare a tutte le macchine.
@@ -21,21 +23,15 @@ Cosa fare: se una macchina ha bisogno di un comportamento diverso, lo si mette i
 
 ### R2. Ciò che può cambiare sta dietro un'interfaccia
 
-Obiettivo: pannello, assi, I/O e tipo di allarmi cambiano da cliente a cliente; il codice che li usa direttamente va riscritto a ogni cambio.
+Obiettivo: chi usa un componente dipende da cosa sa fare, non da come lo fa. Così pannello, assi, I/O e tipo di allarmi cambiano da cliente a cliente senza riscrivere chi li usa.
 
 Cosa fare: una Unit o un Equipment usa un'interfaccia (I_Cylinder, I_AlarmSink), mai un FB concreto di un fornitore né un indirizzo AT %. Gli AT % stanno solo nella GVL degli I/O della macchina (IN_bClampExtended).
 
-### R3. Ogni Equipment funziona anche simulato
+### R3. Ogni componente funziona anche simulato
 
 Obiettivo: provare le sequenze senza la macchina e arrivare in cantiere con logica già provata.
 
-Cosa fare: ogni Equipment ha un modo simulato che risponde come il reale: stessi stati, tempi plausibili, stessi errori. Il modo simulato è l'ingresso i_bSimulated dello stesso FB.
-
-### R4. In libreria solo codice provato e usato due volte
-
-Obiettivo: la libreria deve essere affidabile e non deve riempirsi di funzioni che nessuno usa.
-
-Cosa fare: un pezzo entra in libreria quando serve in almeno due macchine e ha i suoi test. Ogni bug corretto in libreria aggiunge il test che lo riproduce.
+Cosa fare: ogni componente ha un modo simulato che risponde come il reale: stessi stati, tempi plausibili, stessi errori. Se un componente non si può ancora simulare, aggiungi le modifiche che servono.
 
 ### R5. Ogni macchina sa esattamente cosa contiene
 
@@ -47,11 +43,11 @@ Cosa fare: versioni di libreria esatte nei riferimenti, mai *; un tag git per og
 
 Obiettivo: un junior deve poter mettere in servizio e modificare una macchina standard da solo.
 
-Cosa fare: nomi standard; nomi presi dalla macchina (Gripper, Conveyor), non Manager o Helper; un FB fa una cosa sola; nessun pattern senza un esempio documentato.
+Cosa fare: nomi standard, presi da `GLOSSARY.md` del repo; nomi presi dalla macchina (Gripper, Conveyor), non Manager o Helper; un FB fa una cosa sola; nessun pattern senza un esempio documentato.
 
 ## Pattern ammessi
 
-Usali solo con un caso (a), (b) o (c). Un pattern entra in libreria solo con un esempio d'uso e un test.
+Usali solo con un caso (a), (b) o (c). Codice nuovo in libreria, pattern compresi, solo se lo decide Matteo.
 
 | Pattern | Dove serve | Forma TwinCAT |
 |---|---|---|
@@ -113,13 +109,13 @@ Ogni interfaccia eredita da `__System.IQueryInterface`, in modo diretto o indire
 
 ## Control e status word
 
-Control word e status word di un azionamento: `UNION` con la word intera (`rawData`) e una STRUCT di `BIT` (`signals`). Non usare maschere di bit. I nomi seguono `naming-conventions.md`.
+Control word e status word di un azionamento: `UNION` con la word intera e una STRUCT di `BIT`. Non usare maschere di bit. I nomi seguono `naming-conventions.md`.
 
 ## Commenti in ST
 
 Le regole generali sui commenti stanno in `progettazione.md`. In ST:
 
-- `// ====` titolo di sezione e `// ==>` salto: servono a Matteo per navigare. Lasciali dove sono e ignorali.
+- `// ====` titolo di sezione: serve a Matteo per navigare. Lascialo dove è e ignoralo.
 - `// !` commento nel corpo per una relazione che il codice non mostra subito. Leggilo e verificalo sempre sul codice.
 - `(* *)` nel corpo conta come commento: valgono le stesse regole.
-- Commento di dichiarazione: mettilo dove l'IDE lo mostra come tooltip.
+- Commento di dichiarazione: sulla stessa riga, a fianco della dichiarazione. Così l'IDE lo mostra come tooltip.

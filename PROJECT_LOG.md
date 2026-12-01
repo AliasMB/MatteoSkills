@@ -20,8 +20,11 @@ Fatto:
 - `plugins/matteo-beckhoff/skills/twincat-st/references/progettazione-plc.md` (principi PLC, R1–R6 obiettivo + cosa fare, pattern ammessi/su proposta/vietati, `__NEW`, `EXTENDS` con eccezione `ABSTRACT`, `IQueryInterface`, `UNION` control/status word, commenti ST) e `review-plc.md` (domande R1–R6, eccezioni a Fowler, cosa segnalare, nomi a `tcnaming`). Fonti: issue #5 (risoluzione + integrazione EKVIP), `Beckhoff/CodeReview/fonti/framework-tpa.md`. `matteo-beckhoff` 1.6.2 → 1.7.0; fix della review (R3 senza "Nell'esempio", "solo" nell'eccezione GVL, sezione Nomi) in 1.7.1.
 - `Manager`/`Helper`/`Handler` resta in `review-plc.md` "finché `tcnaming` non li controlla" (regola: il testo si toglie quando entra il linter).
 
+- Decisioni di Matteo dopo la review (1.8.0): R4 tolta (codice in libreria solo se lo decide Matteo; numeri R invariati); R2 con obiettivo "dipendi da cosa sa fare, non da come"; R3 "ogni componente si può simulare, aggiungi le modifiche che servono" (tolto `i_bSimulated`); R6 con `GLOSSARY.md`; tolto `// ==>`; commento tooltip sulla stessa riga, a fianco della dichiarazione (detto da Matteo, chiude il criterio 2); `review-plc.md` cita `progettazione-plc.md` per R1–R6, pattern, `EXTENDS` e `__NEW` invece di ripeterli; tolti i nomi `rawData`/`signals`.
+
 Da verificare:
-- Posizione del commento tooltip su TwinCAT 3.1 build 4026: Infosys non la dice, serve la prova in XAE. Da scrivere poi in una reference di ambiente di `twincat-st`. Criterio dell'issue #16 ancora aperto.
+- `docs/standards/twincat-st.md` nel repo rimanda a `progettazione-plc.md` della skill: il revisore deve caricare la skill `twincat-st` per leggerlo.
+- `naming-conventions.md` non ha i prefissi `i_`/`o_`/`io_` (parametri) e `IN_`/`OUT_` (I/O fisico) che `tcnaming` controlla (TN002, TN003).
 
 ## 2026-12-01 — issue #14, catena e cadenza dei controlli in twincat-st (Claude Code)
 
