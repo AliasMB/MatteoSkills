@@ -4,7 +4,8 @@
 // progettazione.md e il file di progettazione del linguaggio, se coding-rules non è già caricata;
 // alla prima modifica in un repo riporta in una riga l'esito di `sync --check`.
 // PreToolUse (Skill) e UserPromptSubmit (comando `/` di Matteo): code-review bloccata se la copia
-// delle regole nel repo non è aggiornata.
+// delle regole nel repo non è aggiornata; se è aggiornata inserisce i percorsi dei file di progettazione
+// elencati in CODING_STANDARDS.md, da passare al sotto-agente Standards.
 const fs = require('fs'), os = require('os'), path = require('path');
 const { spawnSync } = require('child_process');
 
@@ -59,6 +60,24 @@ function skillFile(plugin, skill, file) {
     if (fs.existsSync(p)) return p;
   }
   return null;
+}
+
+// File di progettazione: quelli di matteo-core da questo plugin, gli altri con skillFile.
+function designFile(plugin, skill, file) {
+  if (plugin !== 'matteo-core') return skillFile(plugin, skill, file);
+  const p = path.join(ROOT, 'skills', skill, 'references', file);
+  return fs.existsSync(p) ? p : null;
+}
+
+// Elenco `plugin:skill/file` scritto da sync nel blocco di CODING_STANDARDS.md -> percorsi assoluti.
+// Stesso titolo di DESIGN_HEAD in sync.py.
+function designPaths(repo) {
+  let text;
+  try { text = fs.readFileSync(path.join(repo, 'CODING_STANDARDS.md'), 'utf8').replace(/\r\n/g, '\n'); } catch { return []; }
+  const sec = text.split('\n## Regole di progettazione da verificare\n')[1];
+  if (!sec) return [];
+  return [...sec.split('\n## ')[0].matchAll(/^- `([\w-]+):([\w-]+)\/([\w.-]+)`$/gm)].map(([, plugin, skill, file]) =>
+    designFile(plugin, skill, file) || `RIFERIMENTO MANCANTE: ${plugin}:${skill}/${file} (cercato da hook coding-rules di matteo-core)`);
 }
 
 function codingRulesLoaded(transcript) {
@@ -117,7 +136,7 @@ function preToolUse(ev) {
     out.push(`Prima modifica di codice ${lang} nella sessione: regole di progettazione (mappa completa nella skill \`coding-rules\`).`);
     out.push(...rules.map(k => {
       const [plugin, skill, name] = k === 'generale' ? ['matteo-core', 'coding-rules', 'progettazione.md'] : DESIGN[k];
-      const p = k === 'generale' ? path.join(ROOT, 'skills', skill, 'references', name) : skillFile(plugin, skill, name);
+      const p = designFile(plugin, skill, name);
       return p ? fs.readFileSync(p, 'utf8') : `RIFERIMENTO MANCANTE: ${name} (cercato da hook coding-rules di matteo-core)`;
     }));
   }
@@ -132,7 +151,15 @@ function codeReview(ev, name) {
   const repo = gitRoot(ev.cwd || process.cwd());
   if (!repo) return;
   const r = syncCheck(repo);
-  if (r.code === 0) return;
+  if (r.code === 0) {
+    const files = designPaths(repo);
+    // Percorsi, non testo: il sotto-agente legge i file da solo e l'LLM principale non riassume le regole.
+    if (files.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: {
+      hookEventName: ev.hook_event_name, additionalContext: 'Prima di code-review: passa al sotto-agente Standards '
+        + 'questi file di progettazione, insieme ai file degli standard del repo. Passa i percorsi, non il testo: '
+        + `il sotto-agente li legge da solo.\n${files.map(f => `- ${f}`).join('\n')}` } }));
+    return;
+  }
   // Controllo non eseguito: non è una copia vecchia, code-review parte con l'avviso.
   if (r.code === null) return process.stdout.write(JSON.stringify({ hookSpecificOutput: {
     hookEventName: ev.hook_event_name, additionalContext: `Prima di code-review: ${syncAction(repo, r)}` } }));

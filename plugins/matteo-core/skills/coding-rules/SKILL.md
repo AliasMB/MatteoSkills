@@ -39,7 +39,9 @@ I file di regole sono in `${CLAUDE_SKILL_DIR}/references/`: `progettazione.md` (
 
 I linguaggi vengono dalle estensioni (tabella in `scripts/languages.json`, condivisa con gli hook). Per correggerli scrivi fuori dal blocco di `CODING_STANDARDS.md` una riga `coding-rules linguaggi: twincat-st, scl`. Un linguaggio senza file di review dà `RIFERIMENTO MANCANTE`: `code-review` parte lo stesso. Proponi a Matteo di aggiungere il linguaggio e, dopo il suo sì, segui la procedura sotto.
 
-Gli hook di `matteo-core` lanciano `sync --check` alla prima modifica di codice in un repo e prima di `code-review` (tool Skill o comando `/`): copia non `aggiornata` → `code-review` bloccata con motivo e azione.
+Nel blocco di `CODING_STANDARDS.md` `sync` scrive anche la sezione "Regole di progettazione da verificare": `matteo-core:coding-rules/progettazione.md` e il file `design` di ogni linguaggio del repo (es. `matteo-beckhoff:twincat-st/progettazione-plc.md`), come nomi logici `plugin:skill/file`, mai percorsi. Un cambio dell'elenco rende la copia `vecchia`. Chi legge il file senza i plugin di Matteo vede solo i nomi.
+
+Gli hook di `matteo-core` lanciano `sync --check` alla prima modifica di codice in un repo e prima di `code-review` (tool Skill o comando `/`): copia non `aggiornata` → `code-review` bloccata con motivo e azione. Copia `aggiornata` → l'hook risolve i nomi dell'elenco in percorsi assoluti (repo dei plugin, poi cache con la versione più alta) e li inserisce nel contesto. Passa questi percorsi al sotto-agente Standards di `code-review` insieme ai file degli standard del repo: il sotto-agente li legge da solo, non ricopiarne il testo. Nome non risolto → `RIFERIMENTO MANCANTE: <nome> (cercato da hook coding-rules di matteo-core)`.
 
 ## Aggiungere un linguaggio
 

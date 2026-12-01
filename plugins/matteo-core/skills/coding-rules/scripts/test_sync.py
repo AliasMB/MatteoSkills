@@ -145,6 +145,42 @@ class Sync(unittest.TestCase):
         self.assertNotIn('review-python.md', r.stdout)
         self.assertTrue((self.repo / 'docs' / 'standards' / 'twincat-st.md').exists())
 
+    def design(self):
+        std = self.text('CODING_STANDARDS.md')
+        sec = std.split('## Regole di progettazione da verificare\n', 1)[1].split('\n## ', 1)[0]
+        return [l for l in sec.splitlines() if l.startswith('- ')]
+
+    def test_elenco_progettazione_con_twincat_st(self):
+        self.run_sync()
+        self.assertEqual(self.design(), ['- `matteo-core:coding-rules/progettazione.md`',
+                                         '- `matteo-beckhoff:twincat-st/progettazione-plc.md`'])
+
+    def test_elenco_progettazione_senza_twincat_st(self):
+        (self.repo / 'PLC' / 'FB_Motor.TcPOU').unlink()
+        self.write(self.repo / 'main.py', '')
+        self.run_sync()
+        self.assertEqual(self.design(), ['- `matteo-core:coding-rules/progettazione.md`'])
+
+    def test_elenco_progettazione_segue_la_correzione_dei_linguaggi(self):
+        self.write(self.repo / 'CODING_STANDARDS.md',
+                   'coding-rules linguaggi: python\n\n<!-- coding-rules:start -->\n<!-- coding-rules:end -->\n')
+        self.run_sync()
+        self.assertEqual(self.design(), ['- `matteo-core:coding-rules/progettazione.md`'])
+
+    def test_elenco_progettazione_cambiato_vecchia(self):
+        self.write(self.repo / 'main.py', '')
+        self.run_sync()
+        # Cambia solo l'elenco: python riceve un file di progettazione.
+        conf = self.sync.parent / 'languages.json'
+        data = json.loads(conf.read_text(encoding='utf-8'))
+        data['languages']['python']['design'] = ['matteo-core', 'coding-rules', 'progettazione-python.md']
+        conf.write_text(json.dumps(data), encoding='utf-8')
+        r = self.run_sync('--check')
+        self.assertIn('CODING_STANDARDS.md: vecchia', r.stdout)
+        self.assertIn('docs/standards/twincat-st.md: aggiornata', r.stdout)
+        self.run_sync()
+        self.assertIn('- `matteo-core:coding-rules/progettazione-python.md`', self.design())
+
     def test_crlf_dopo_checkout_resta_aggiornata(self):
         self.run_sync()
         for p in self.repo.rglob('*.md'):

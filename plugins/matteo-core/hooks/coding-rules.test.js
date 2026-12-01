@@ -184,12 +184,50 @@ test('code-review dal tool Skill: copia vecchia -> deny con motivo e azione', ()
   assert.strictEqual(out.permissionDecision, 'deny');
   assert.match(out.permissionDecisionReason, /CODING_STANDARDS\.md: vecchia/);
   assert.match(out.permissionDecisionReason, /sync\.py/);
+  assert.strictEqual(out.additionalContext, undefined);
+  assert.doesNotMatch(out.permissionDecisionReason, /progettazione/);
 });
 
-test('code-review dal tool Skill: copia aggiornata -> passa', () => {
+const CORE = path.join(__dirname, '..');
+const BECKHOFF = path.join(CORE, '..', 'matteo-beckhoff');
+
+test('code-review dal tool Skill: copia aggiornata -> percorsi assoluti dei file di progettazione', () => {
   const repo = gitRepo();
   syncWrite(repo);
-  assert.strictEqual(skill(repo, 'mattpocock-skills:code-review'), null);
+  const out = skill(repo, 'mattpocock-skills:code-review').hookSpecificOutput;
+  assert.strictEqual(out.hookEventName, 'PreToolUse');
+  assert.strictEqual(out.permissionDecision, undefined);
+  assert.match(out.additionalContext, /sotto-agente Standards/);
+  const files = out.additionalContext.split('\n').filter(l => l.startsWith('- ')).map(l => l.slice(2));
+  assert.deepStrictEqual(files, [
+    path.join(CORE, 'skills', 'coding-rules', 'references', 'progettazione.md'),
+    path.join(BECKHOFF, 'skills', 'twincat-st', 'references', 'progettazione-plc.md')]);
+  files.forEach(f => assert.ok(path.isAbsolute(f) && fs.existsSync(f), f));
+});
+
+test('code-review con / e copia aggiornata -> stessi percorsi del tool Skill', () => {
+  const repo = gitRepo();
+  syncWrite(repo);
+  const out = prompt(repo, '/mattpocock-skills:code-review HEAD~3').hookSpecificOutput;
+  assert.strictEqual(out.hookEventName, 'UserPromptSubmit');
+  assert.strictEqual(out.additionalContext, skill(repo, 'mattpocock-skills:code-review').hookSpecificOutput.additionalContext);
+});
+
+test('code-review in cache senza matteo-beckhoff -> RIFERIMENTO MANCANTE per il file PLC', () => {
+  const script = cacheLayout([]);
+  const core = path.join(path.dirname(script), '..');
+  const scripts = path.join(core, 'skills', 'coding-rules', 'scripts');
+  fs.copyFileSync(SYNC, path.join(scripts, 'sync.py'));
+  fs.writeFileSync(path.join(core, 'skills', 'coding-rules', 'references', 'review.md'), '# Review\n');
+  fs.mkdirSync(path.join(core, '.claude-plugin'));
+  fs.writeFileSync(path.join(core, '.claude-plugin', 'plugin.json'), '{"name":"matteo-core","version":"1.5.0"}');
+  const repo = gitRepo();
+  execFileSync('python', [path.join(scripts, 'sync.py'), repo]);
+  const out = JSON.parse(execFileSync('node', [script], { encoding: 'utf8', input: JSON.stringify({
+    hook_event_name: 'PreToolUse', session_id: 'c', tool_name: 'Skill', tool_input: { skill: 'code-review' }, cwd: repo }) }));
+  const ctx = out.hookSpecificOutput.additionalContext;
+  assert.ok(ctx.includes(`- ${path.join(core, 'skills', 'coding-rules', 'references', 'progettazione.md')}`), ctx);
+  assert.match(ctx, /- RIFERIMENTO MANCANTE: matteo-beckhoff:twincat-st\/progettazione-plc\.md \(cercato da hook coding-rules di matteo-core\)/);
 });
 
 test('altra skill dal tool Skill -> niente', () => {
@@ -203,7 +241,7 @@ test('code-review scritto da Matteo con / -> il controllo scatta e blocca', () =
   assert.strictEqual(out.decision, 'block');
   assert.match(out.reason, /CODING_STANDARDS\.md: mancante/);
   syncWrite(repo);
-  assert.strictEqual(prompt(repo, '/code-review'), null);
+  assert.strictEqual(prompt(repo, '/code-review').decision, undefined);
 });
 
 test('prompt normale -> niente', () => {

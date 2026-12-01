@@ -2,6 +2,19 @@
 
 Diario del lavoro sulla repo `AliasMB/MatteoSkills`. Fino al 2026-12-01 il lavoro era tracciato solo nelle issue GitHub e nei commit.
 
+## 2026-12-01 — issue #19, la review rimanda alle regole di progettazione (Claude Code)
+
+Fatto:
+- `sync.py`: nel blocco di `CODING_STANDARDS.md` la sezione "Regole di progettazione da verificare" con i nomi logici `plugin:skill/file` (sempre `matteo-core:coding-rules/progettazione.md`, più il campo `design` di ogni linguaggio del repo, correzione `coding-rules linguaggi:` compresa). Elenco cambiato → `vecchia`. 4 test nuovi in `test_sync.py` (16 totali).
+- `hooks/coding-rules.js`: prima di `code-review` (tool Skill e comando `/`) con copia `aggiornata` legge l'elenco da `CODING_STANDARDS.md` del repo, risolve i nomi in percorsi assoluti (`matteo-core` dal plugin stesso, gli altri con `skillFile`) e li inserisce in `additionalContext` per il sotto-agente Standards. Nome non risolto → `RIFERIMENTO MANCANTE: <plugin:skill/file> (cercato da hook coding-rules di matteo-core)`. Copia non aggiornata: blocco invariato, senza percorsi. 3 test nuovi in `coding-rules.test.js` (25 totali).
+- `review.md`: tolte le sezioni (a)/(b)/(c) e involucri, al loro posto la riga di rimando. `review-plc.md`: sezione R1–R6 sostituita dalla riga di rimando, tolta la riga "Interfaccia grande" (ripete "Interfacce" di `progettazione-plc.md`). `coding-rules/SKILL.md` sezione "Copia nel repo" aggiornata.
+- `matteo-core` 1.9.1 → 1.10.0, `matteo-beckhoff` 1.9.0 → 1.9.1. `claude plugin validate .` verde, suite completa verde. Non pushato.
+
+Da verificare:
+- Prova in sessione reale: issue #20.
+- `review-plc.md` tiene ancora "Nomi `Manager`, `Helper`, `Handler`", in parte doppione di R6: lasciato per la decisione "finché `tcnaming` non li controlla". Matteo decide se toglierlo.
+- I repo di lavoro con una copia già scritta risultano `vecchia` fino al prossimo `sync`.
+
 ## 2026-12-01 — grilling: la review rimanda alle regole di progettazione (Claude Code)
 
 Fatto:

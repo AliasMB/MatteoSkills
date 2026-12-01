@@ -8,7 +8,8 @@ Esiti e codici di uscita (vale il peggiore): aggiornata 0, mancante 3, vecchia 4
 modificata a mano 5, senza marcatori 6. Gli ultimi due non si sovrascrivono mai.
 Le Regole del repo (fuori dal blocco) non si toccano mai. Una riga
 `coding-rules linguaggi: a, b` fuori dal blocco di CODING_STANDARDS.md sostituisce
-i linguaggi ricavati dalle estensioni.
+i linguaggi ricavati dalle estensioni. Il blocco di CODING_STANDARDS.md elenca anche i
+file di progettazione da verificare (generale + `design` dei linguaggi), come nomi logici.
 """
 import argparse, hashlib, json, re, sys
 from pathlib import Path
@@ -16,6 +17,7 @@ from pathlib import Path
 START, END = '<!-- coding-rules:start -->', '<!-- coding-rules:end -->'
 HEAD = re.compile(r'<!-- skill: (\S+) · versione: (\S+) · sha256: ([0-9a-f]{64}) -->\n')
 OVERRIDE = re.compile(r'^coding-rules linguaggi:[ \t]*(.*)$', re.M)
+DESIGN_HEAD = 'Regole di progettazione da verificare'  # stesso titolo cercato da hooks/coding-rules.js
 CODES = {'aggiornata': 0, 'mancante': 3, 'vecchia': 4, 'modificata a mano': 5, 'senza marcatori': 6}
 HERE = Path(__file__).resolve().parent
 PLUGIN = HERE.parents[2]  # scripts -> coding-rules -> skills -> <plugin>
@@ -136,8 +138,12 @@ def main(argv=None):
                          f'proponi a Matteo di aggiungere il linguaggio {lang}: procedura in `coding-rules`')
     index = ''.join(f'- `{rel[len("docs/standards/"):-3]}`: leggi `{rel}`\n' for rel, *_ in targets) \
         or 'Nessun file per linguaggio.\n'
+    # Nomi logici plugin:skill/file, mai percorsi: li risolve l'hook prima di code-review.
+    design = [('matteo-core', 'coding-rules', 'progettazione.md')] + \
+        [tuple(CONF['languages'][x]['design']) for x in langs if CONF['languages'].get(x, {}).get('design')]
+    design = ''.join(f'- `{p}:{s}/{f}`\n' for p, s, f in design)
     skill, version, body = general
-    body += f'\n## Per linguaggio\n\n{index}\nCiò che verifica il linter non segnalarlo.\n'
+    body += f'\n## {DESIGN_HEAD}\n\n{design}\n## Per linguaggio\n\n{index}\nCiò che verifica il linter non segnalarlo.\n'
     targets.insert(0, ('CODING_STANDARDS.md', skill, version, body))
 
     worst = 0

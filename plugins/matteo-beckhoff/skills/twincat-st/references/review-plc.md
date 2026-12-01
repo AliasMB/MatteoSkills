@@ -2,9 +2,9 @@
 
 Regole di giudizio per la review di codice TwinCAT 3. Sorgente di `docs/standards/twincat-st.md` nel repo. Valgono in aggiunta a `CODING_STANDARDS.md`.
 
-## Regole R1–R6 e limiti di progettazione
+## Regole di progettazione
 
-Controlla che il codice rispetti le regole R1–R6, i pattern ammessi, su proposta e vietati, i limiti di `EXTENDS` e le condizioni di `__NEW` di `progettazione-plc.md` (skill `twincat-st`). Segnala ogni violazione con il nome della regola.
+Verifica che il codice rispetti le regole di progettazione elencate in `CODING_STANDARDS.md` (per TwinCAT anche `progettazione-plc.md`: R1–R6, pattern, `EXTENDS`, `__NEW`). Segnala ogni violazione con il nome della regola.
 
 ## Eccezioni PLC ai code smell di Fowler
 
@@ -24,7 +24,6 @@ Questi casi non sono smell in ST. Valgono solo per TwinCAT.
 - GVL letta o scritta dentro un FB. Le costanti sono escluse.
 - Nomi `Manager`, `Helper`, `Handler`, finché `tcnaming` non li controlla.
 - `FUNCTION` che restituisce `REFERENCE`, `POINTER` o interfaccia a dati propri (locali o `VAR_OUTPUT`). È ammesso se il dato arriva come parametro. Una `FUNCTION` non usa `VAR_STAT` né GVL.
-- Interfaccia grande: proponi un'interfaccia piccola per ogni client.
 - `CASE` senza `ELSE`: un enum può essere esteso o non strict.
 - `BOOL` con un nome che non descrive lo stato `TRUE` (`bEStopOk`, non `bEStopNotPressed`). Il segnale grezzo resta dentro il FB che lo interpreta.
 - Metodo con tipo di ritorno che non assegna il valore di ritorno in modo esplicito.
