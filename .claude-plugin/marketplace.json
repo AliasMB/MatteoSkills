@@ -8,7 +8,7 @@
     {
       "name": "matteo-core",
       "source": "./plugins/matteo-core",
-      "description": "Contratto di lavoro con Matteo (hook a ogni sessione) e consuntivo ore ActivityWatch."
+      "description": "Contratto di lavoro con Matteo (hook a ogni sessione), mappa delle regole di codice e consuntivo ore ActivityWatch."
     },
     {
       "name": "matteo-siemens",

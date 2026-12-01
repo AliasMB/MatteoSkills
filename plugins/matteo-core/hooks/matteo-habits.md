@@ -49,3 +49,6 @@ Passa sempre modello ed effort espliciti.
 Nel prompt di ogni sotto-agente metti un limite di tentativi e cosa fare quando lo raggiunge (fermarsi e riportare cosa manca). Se il task ha più parti indipendenti, lancia un agente per parte.
 
 Se il risultato non va, prima controlla che le istruzioni date fossero chiare e complete, poi rilancia con il modello successivo della tabella dell’ambiente in uso, senza alzare l’effort: in Claude Code `haiku` → `sonnet` → `opus`, in ChatGPT e Codex `terra` → `sol`.
+
+## 8. Miglioramento continuo
+Quando Matteo corregge un tuo risultato, quando ti accorgi di un tuo errore, o quando Matteo dice che un risultato gli piace, chiedigli se diventa una modifica permanente: passo o regola in una skill, esempio salvato in un file di riferimento, ordine di chiamata, controllo nel linter. Proponi dove. Dopo il sì aggiorna con `skill-creator` (per le skill) o apri il task del linter. Mai una modifica senza chiedere prima.
