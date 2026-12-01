@@ -1,6 +1,6 @@
 ---
 name: coding-rules
-description: "Mappa dei controlli sul codice scritto da un LLM: dice per ogni fase (progettazione, controlli, test, review, retro) quale regola vale e dove sta il prossimo anello. Usa prima di progettare, scrivere o rivedere codice (TwinCAT, Siemens, Omron, C#, Python…)."
+description: "Mappa dei controlli sul codice scritto da un LLM: per ogni fase dice quale regola vale e dove sta il prossimo anello. Usa quando progetti, scrivi o rivedi codice."
 ---
 
 # Regole di codice — mappa dei controlli

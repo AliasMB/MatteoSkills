@@ -27,9 +27,10 @@ function langOf(file) {
 // shortcut: visita al massimo 4 livelli e 20000 voci; codice più in profondità non viene visto.
 function langsIn(dir) {
   const found = new Set();
-  let queue = [[dir, 0]], seen = 0;
-  while (queue.length && seen < 20000) {
-    const [d, depth] = queue.shift();
+  const queue = [[dir, 0]];
+  let seen = 0;
+  for (let i = 0; i < queue.length && seen < 20000; i++) {
+    const [d, depth] = queue[i];
     let entries;
     try { entries = fs.readdirSync(d, { withFileTypes: true }); } catch { continue; }
     for (const e of entries) {
