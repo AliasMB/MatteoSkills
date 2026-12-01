@@ -37,9 +37,23 @@ I file di regole sono in `${CLAUDE_SKILL_DIR}/references/`: `progettazione.md` (
 | `mancante`, `vecchia` | 3, 4 | lancia `sync`, mostra il diff a Matteo, commit solo con il suo ok |
 | `modificata a mano`, `senza marcatori` | 5, 6 | non sovrascrivere: mostra il file a Matteo e proponi dove spostare il contenuto |
 
-I linguaggi vengono dalle estensioni (tabella in `scripts/languages.json`, condivisa con gli hook). Per correggerli scrivi fuori dal blocco di `CODING_STANDARDS.md` una riga `coding-rules linguaggi: twincat-st, scl`. Un linguaggio senza file di review dà `RIFERIMENTO MANCANTE`.
+I linguaggi vengono dalle estensioni (tabella in `scripts/languages.json`, condivisa con gli hook). Per correggerli scrivi fuori dal blocco di `CODING_STANDARDS.md` una riga `coding-rules linguaggi: twincat-st, scl`. Un linguaggio senza file di review dà `RIFERIMENTO MANCANTE`: `code-review` parte lo stesso. Proponi a Matteo di aggiungere il linguaggio e, dopo il suo sì, segui la procedura sotto.
 
 Gli hook di `matteo-core` lanciano `sync --check` alla prima modifica di codice in un repo e prima di `code-review` (tool Skill o comando `/`): copia non `aggiornata` → `code-review` bloccata con motivo e azione.
+
+## Aggiungere un linguaggio
+
+Costruisci la stessa struttura di `twincat-st`. Esempio per un linguaggio `<x>` con skill `<skill>` nel plugin `<plugin>`:
+
+1. `scripts/languages.json`: voce `<x>` con le estensioni (`"ext"`), se manca.
+2. `<skill>/references/progettazione-<x>.md`: regole di progettazione del linguaggio. Prima riga: "Si leggono dopo `progettazione.md` di `coding-rules`".
+3. `<skill>/references/review-<x>.md`: regole di review. Prima riga: "Sorgente di `docs/standards/<x>.md` nel repo".
+4. `<skill>/SKILL.md`: due righe di catena, "Prima di progettare: skill `coding-rules`, poi `progettazione-<x>.md`" e "Review: `review-<x>.md`, sorgente di `docs/standards/<x>.md` nel repo (lo scrive `sync` di `coding-rules`)".
+5. `scripts/languages.json`: voci `"design": ["<plugin>", "<skill>", "progettazione-<x>.md"]` e `"review": ["<plugin>", "<skill>", "review-<x>.md"]`.
+6. Bump di `version` in `plugin.json` di ogni plugin toccato, `claude plugin validate .`, commit.
+7. Nel repo di lavoro: `sync`, diff a Matteo, commit solo con il suo ok.
+
+I contenuti dei file di regole li decide Matteo: proponi, non inventare regole.
 
 ## Commenti: la verità sta nel codice
 

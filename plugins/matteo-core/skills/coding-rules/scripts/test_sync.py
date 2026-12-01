@@ -115,6 +115,8 @@ class Sync(unittest.TestCase):
         r = self.run_sync()
         self.assertIn('RIFERIMENTO MANCANTE: review-scl.md', r.stdout)
         self.assertFalse((self.repo / 'docs' / 'standards' / 'scl.md').exists())
+        self.assertIn('aggiungere il linguaggio scl: procedura in `coding-rules`', r.stdout)
+        self.assertEqual(r.returncode, 0)
 
     def test_check_mancante_e_vecchia_codice_non_zero_e_distinto(self):
         mancante = self.run_sync('--check').returncode

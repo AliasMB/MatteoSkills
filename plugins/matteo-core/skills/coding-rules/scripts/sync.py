@@ -132,7 +132,8 @@ def main(argv=None):
         if src:
             targets.append((f'docs/standards/{lang}.md', *src))
         else:
-            notes.append(f'RIFERIMENTO MANCANTE: {name} (cercato da coding-rules/scripts/sync.py)')
+            notes.append(f'RIFERIMENTO MANCANTE: {name} (cercato da coding-rules/scripts/sync.py); '
+                         f'proponi a Matteo di aggiungere il linguaggio {lang}: procedura in `coding-rules`')
     index = ''.join(f'- `{rel[len("docs/standards/"):-3]}`: leggi `{rel}`\n' for rel, *_ in targets) \
         or 'Nessun file per linguaggio.\n'
     skill, version, body = general
