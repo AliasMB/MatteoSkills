@@ -200,7 +200,6 @@ class Sync(unittest.TestCase):
         self.assertTrue((self.repo / 'docs' / 'standards' / 'twincat-st.md').is_file())
 
     def test_manifest_fallback_antigravity_e_radice(self):
-        # Solo .antigravity-plugin/plugin.json (senza .claude-plugin/plugin.json)
         (self.beckhoff / '.claude-plugin' / 'plugin.json').unlink()
         self.write(self.beckhoff / '.antigravity-plugin' / 'plugin.json',
                    json.dumps({'name': 'matteo-beckhoff', 'version': '2.5.0'}))
@@ -208,7 +207,6 @@ class Sync(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertIn('versione: 2.5.0', self.text('docs/standards/twincat-st.md'))
 
-        # Precedenza: plugin.json in radice > .antigravity-plugin/plugin.json > .claude-plugin/plugin.json
         self.plugin(self.beckhoff, 'matteo-beckhoff', '2.1.0')
         self.write(self.beckhoff / 'plugin.json', json.dumps({'name': 'matteo-beckhoff', 'version': '3.0.0'}))
         self.run_sync()

@@ -127,6 +127,17 @@ function cwdOf(ev) {
   return ev.cwd || (ev.workspacePaths && ev.workspacePaths[0]) || process.cwd();
 }
 
+function emitContext(ev, text) {
+  if (isAgy(ev)) {
+    process.stdout.write(JSON.stringify(text
+      ? { injectSteps: [{ systemMessage: { systemMessage: text } }] }
+      : {}));
+  } else if (text) {
+    process.stdout.write(JSON.stringify({ hookSpecificOutput: {
+      hookEventName: ev.hook_event_name, additionalContext: text } }));
+  }
+}
+
 function preToolUse(ev) {
   const agy = isAgy(ev);
   const toolName = (ev.toolCall && ev.toolCall.name) || ev.tool_name;
@@ -191,23 +202,10 @@ function codeReview(ev, name) {
       + 'questi file di progettazione, insieme ai file degli standard del repo. Passa i percorsi, non il testo: '
       + `il sotto-agente li legge da solo.\n${files.map(f => `- ${f}`).join('\n')}`);
     if (missing.length) ctx.push(`Riporta a Matteo nella review:\n${missing.join('\n')}`);
-    if (agy) {
-      process.stdout.write(JSON.stringify(ctx.length
-        ? { injectSteps: [{ systemMessage: { systemMessage: ctx.join('\n\n') } }] }
-        : {}));
-    } else if (ctx.length) {
-      process.stdout.write(JSON.stringify({ hookSpecificOutput: {
-        hookEventName: ev.hook_event_name, additionalContext: ctx.join('\n\n') } }));
-    }
-    return;
+    return emitContext(ev, ctx.join('\n\n'));
   }
   // Controllo non eseguito: non è una copia vecchia, code-review parte con l'avviso.
-  if (r.code === null) {
-    const msg = `Prima di code-review: ${syncAction(repo, r)}`;
-    if (agy) return process.stdout.write(JSON.stringify({ injectSteps: [{ systemMessage: { systemMessage: msg } }] }));
-    return process.stdout.write(JSON.stringify({ hookSpecificOutput: {
-      hookEventName: ev.hook_event_name, additionalContext: msg } }));
-  }
+  if (r.code === null) return emitContext(ev, `Prima di code-review: ${syncAction(repo, r)}`);
   const reason = `code-review bloccata: copia delle regole nel repo non aggiornata. ${syncAction(repo, r)}`;
   if (agy) {
     return process.stdout.write(JSON.stringify({
@@ -222,13 +220,9 @@ function codeReview(ev, name) {
 
 function sessionStart(ev) {
   const langs = langsIn(cwdOf(ev));
-  if (langs.length) {
-    const msg = `Repo con codice ${langs.join(', ')}: prima di progettare carica \`coding-rules\`.\n`;
-    if (isAgy(ev)) process.stdout.write(JSON.stringify({ injectSteps: [{ systemMessage: { systemMessage: msg } }] }));
-    else process.stdout.write(msg);
-  } else if (isAgy(ev)) {
-    process.stdout.write('{}');
-  }
+  const msg = langs.length ? `Repo con codice ${langs.join(', ')}: prima di progettare carica \`coding-rules\`.\n` : '';
+  if (isAgy(ev)) emitContext(ev, msg);
+  else if (msg) process.stdout.write(msg);
 }
 
 try {
