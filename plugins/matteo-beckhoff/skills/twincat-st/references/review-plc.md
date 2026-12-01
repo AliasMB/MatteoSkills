@@ -17,7 +17,7 @@ Questi casi non sono smell in ST. Valgono solo per TwinCAT.
 
 - Stato mutabile che resta tra un ciclo e il successivo.
 - `FOR` su un array fisso: in ST non esistono map e filter.
-- Dati globali nella GVL degli I/O e nelle costanti.
+- Dati globali, solo nella GVL degli I/O e nelle costanti.
 - STRUCT di soli dati.
 - Molti `BOOL` di I/O.
 - Un `CASE` lungo, da solo.
@@ -43,4 +43,4 @@ Questi casi non sono smell in ST. Valgono solo per TwinCAT.
 
 ## Nomi
 
-I nomi li controlla `tcnaming`: non segnalarli.
+Gli altri nomi li controlla `tcnaming`: non segnalarli.

@@ -29,7 +29,7 @@ Cosa fare: una Unit o un Equipment usa un'interfaccia (I_Cylinder, I_AlarmSink),
 
 Obiettivo: provare le sequenze senza la macchina e arrivare in cantiere con logica già provata.
 
-Cosa fare: ogni Equipment ha un modo simulato che risponde come il reale: stessi stati, tempi plausibili, stessi errori. Nell'esempio il modo simulato è l'ingresso i_bSimulated dello stesso FB.
+Cosa fare: ogni Equipment ha un modo simulato che risponde come il reale: stessi stati, tempi plausibili, stessi errori. Il modo simulato è l'ingresso i_bSimulated dello stesso FB.
 
 ### R4. In libreria solo codice provato e usato due volte
 

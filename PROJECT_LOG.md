@@ -5,7 +5,7 @@ Diario del lavoro sulla repo `AliasMB/MatteoSkills`. Fino al 2026-12-01 il lavor
 ## 2026-12-01 — issue #16, regole PLC di progettazione e review (Claude Code)
 
 Fatto:
-- `plugins/matteo-beckhoff/skills/twincat-st/references/progettazione-plc.md` (principi PLC, R1–R6 obiettivo + cosa fare, pattern ammessi/su proposta/vietati, `__NEW`, `EXTENDS` con eccezione `ABSTRACT`, `IQueryInterface`, `UNION` control/status word, commenti ST) e `review-plc.md` (domande R1–R6, eccezioni a Fowler, cosa segnalare, nomi a `tcnaming`). Fonti: issue #5 (risoluzione + integrazione EKVIP), `Beckhoff/CodeReview/fonti/framework-tpa.md`. `matteo-beckhoff` 1.6.2 → 1.7.0.
+- `plugins/matteo-beckhoff/skills/twincat-st/references/progettazione-plc.md` (principi PLC, R1–R6 obiettivo + cosa fare, pattern ammessi/su proposta/vietati, `__NEW`, `EXTENDS` con eccezione `ABSTRACT`, `IQueryInterface`, `UNION` control/status word, commenti ST) e `review-plc.md` (domande R1–R6, eccezioni a Fowler, cosa segnalare, nomi a `tcnaming`). Fonti: issue #5 (risoluzione + integrazione EKVIP), `Beckhoff/CodeReview/fonti/framework-tpa.md`. `matteo-beckhoff` 1.6.2 → 1.7.0; fix della review (R3 senza "Nell'esempio", "solo" nell'eccezione GVL, sezione Nomi) in 1.7.1.
 - `Manager`/`Helper`/`Handler` resta in `review-plc.md` "finché `tcnaming` non li controlla" (regola: il testo si toglie quando entra il linter).
 
 Da verificare:
