@@ -14,6 +14,7 @@ Da verificare:
 - Prova in sessione reale: issue #20.
 - `review-plc.md` tiene ancora "Nomi `Manager`, `Helper`, `Handler`", in parte doppione di R6: lasciato per la decisione "finché `tcnaming` non li controlla". Matteo decide se toglierlo.
 - I repo di lavoro con una copia già scritta risultano `vecchia` fino al prossimo `sync`.
+- Prova con un sotto-agente (2026-12-01, sonnet medium): repo temporaneo con `FB_ClampManager` pieno di violazioni, `sync` + hook `code-review` → due percorsi assoluti in `plugins/`. Prompt al sotto-agente: solo i 4 percorsi (2 standard del repo + 2 di progettazione), senza il testo delle regole. Ha letto tutti e 4 i file e ha segnalato con il nome della regola: `Manager`/R6, R2 (FB del fornitore senza interfaccia), `__NEW` fuori da una factory e nella parte ciclica, `pBuffer` senza caso (a)/(b)/(c), GVL nel FB, commento di ripiego. Regole citate che ora stanno solo nei file di progettazione: il rimando funziona. Mancato: l'involucro `Open`/`Close`, che inoltra soltanto a `fbValve` ("Middle Man" di `review.md` + "involucro" di `progettazione.md`); non ha citato R3 (simulazione). Limite della prova: i percorsi li ho passati io, non `code-review` dopo l'hook. La catena completa resta nella #20.
 
 ## 2026-12-01 — grilling: la review rimanda alle regole di progettazione (Claude Code)
 
