@@ -2,6 +2,15 @@
 
 Diario del lavoro sulla repo `AliasMB/MatteoSkills`. Fino al 2026-12-01 il lavoro era tracciato solo nelle issue GitHub e nei commit.
 
+## 2026-12-01 — issue #16, regole PLC di progettazione e review (Claude Code)
+
+Fatto:
+- `plugins/matteo-beckhoff/skills/twincat-st/references/progettazione-plc.md` (principi PLC, R1–R6 obiettivo + cosa fare, pattern ammessi/su proposta/vietati, `__NEW`, `EXTENDS` con eccezione `ABSTRACT`, `IQueryInterface`, `UNION` control/status word, commenti ST) e `review-plc.md` (domande R1–R6, eccezioni a Fowler, cosa segnalare, nomi a `tcnaming`). Fonti: issue #5 (risoluzione + integrazione EKVIP), `Beckhoff/CodeReview/fonti/framework-tpa.md`. `matteo-beckhoff` 1.6.2 → 1.7.0.
+- `Manager`/`Helper`/`Handler` resta in `review-plc.md` "finché `tcnaming` non li controlla" (regola: il testo si toglie quando entra il linter).
+
+Da verificare:
+- Posizione del commento tooltip su TwinCAT 3.1 build 4026: Infosys non la dice, serve la prova in XAE. Da scrivere poi in una reference di ambiente di `twincat-st`. Criterio dell'issue #16 ancora aperto.
+
 ## 2026-12-01 — issue #14, catena e cadenza dei controlli in twincat-st (Claude Code)
 
 Fatto:

@@ -1,21 +1,125 @@
 # Progettazione PLC
 
-Regole di progettazione per TwinCAT 3 (ST/ExST). Si leggono dopo `progettazione.md` di `coding-rules`.
+Regole di progettazione per TwinCAT 3 (ST/ExST). Si leggono dopo `progettazione.md` di `coding-rules`. Ogni struttura e ogni pattern di questo file valgono solo con un caso (a), (b) o (c) di `progettazione.md`.
+
+Le references della skill restano il manuale: questo file le cita per nome, non le copia.
 
 ## Principi PLC
 
+- **Determinismo**: niente allocazione nella parte ciclica, niente cicli di durata non limitata.
+- **Online change sicuro**: sai quali modifiche lo rompono (layout di FB, interfacce, puntatori); `REFERENCE` e `POINTER` si riassegnano ogni ciclo o dopo un online change.
+- **Safety fuori dal framework**: lo stato TwinSAFE si legge, non si decide.
+- **Diagnostica uniforme**: ogni FB espone errore e stato nello stesso modo.
+
 ## Regole R1–R6
+
+### R1. Il nucleo non si tocca per una macchina
+
+Obiettivo: una correzione o un miglioramento del framework deve arrivare a tutte le macchine.
+
+Cosa fare: se una macchina ha bisogno di un comportamento diverso, lo si mette in un punto di estensione previsto (per esempio una strategia di azzeramento). Se il punto non esiste, si aggiunge al framework con una nuova versione, e poi lo si usa.
+
+### R2. Ciò che può cambiare sta dietro un'interfaccia
+
+Obiettivo: pannello, assi, I/O e tipo di allarmi cambiano da cliente a cliente; il codice che li usa direttamente va riscritto a ogni cambio.
+
+Cosa fare: una Unit o un Equipment usa un'interfaccia (I_Cylinder, I_AlarmSink), mai un FB concreto di un fornitore né un indirizzo AT %. Gli AT % stanno solo nella GVL degli I/O della macchina (IN_bClampExtended).
+
+### R3. Ogni Equipment funziona anche simulato
+
+Obiettivo: provare le sequenze senza la macchina e arrivare in cantiere con logica già provata.
+
+Cosa fare: ogni Equipment ha un modo simulato che risponde come il reale: stessi stati, tempi plausibili, stessi errori. Nell'esempio il modo simulato è l'ingresso i_bSimulated dello stesso FB.
+
+### R4. In libreria solo codice provato e usato due volte
+
+Obiettivo: la libreria deve essere affidabile e non deve riempirsi di funzioni che nessuno usa.
+
+Cosa fare: un pezzo entra in libreria quando serve in almeno due macchine e ha i suoi test. Ogni bug corretto in libreria aggiunge il test che lo riproduce.
+
+### R5. Ogni macchina sa esattamente cosa contiene
+
+Obiettivo: poter ricostruire, fra due anni, il software esatto di una macchina consegnata e sapere quali macchine hanno un certo bug.
+
+Cosa fare: versioni di libreria esatte nei riferimenti, mai *; un tag git per ogni consegna; se la struttura dei dati persistenti (ricette, calibrazioni) cambia, cambia anche il suo numero di versione e si scrive la migrazione.
+
+### R6. Si capisce senza chiedere a Matteo
+
+Obiettivo: un junior deve poter mettere in servizio e modificare una macchina standard da solo.
+
+Cosa fare: nomi standard; nomi presi dalla macchina (Gripper, Conveyor), non Manager o Helper; un FB fa una cosa sola; nessun pattern senza un esempio documentato.
 
 ## Pattern ammessi
 
+Usali solo con un caso (a), (b) o (c). Un pattern entra in libreria solo con un esempio d'uso e un test.
+
+| Pattern | Dove serve | Forma TwinCAT |
+|---|---|---|
+| State | macchina a stati della macchina e delle sequenze | `CASE` su `E_State` dentro un metodo, una transizione per stato (`advanced-patterns.md`, State Machine Pattern) |
+| Strategy | azzeramento, reset, modi di lavoro sostituibili | interfaccia (`I_HomeStrategy`) assegnata in init |
+| Command | comandi asincroni con esito | FB comando con Start, Busy, Done, Error e token di esecuzione |
+| Observer | allarmi che salgono verso Unit e Application, sink HMI | lista fissa di `I_AlarmListener` registrati in init |
+| Composite | albero Application → Unit → Equipment | array fisso di interfacce figlie, ciclo `FOR` |
+| Adapter | pannello, assi NC o drive diversi, I/O | FB che implementa l'interfaccia del framework sopra la libreria esterna |
+| Template Method | sequenza base con passi da riempire | FB `ABSTRACT` con metodi astratti |
+
 ## Pattern su proposta
+
+Proponi il pattern a Matteo con il caso (a), (b) o (c). Usalo solo dopo il suo sì.
+
+- Factory: scelta tra istanze dichiarate, oppure `__NEW` alle condizioni sotto.
+- Decorator di un livello.
+- Chain of Responsibility corta.
+- Visitor sull'albero Application → Unit → Equipment.
+- Mediator.
+- Singleton come FB unico in una GVL.
 
 ## Pattern vietati
 
+- `__NEW` fuori da una factory.
+- Builder.
+- Prototype.
+
 ## `__NEW` e factory
+
+`__NEW` si usa solo dentro una factory approvata da Matteo, con tutte queste condizioni:
+
+- alloca solo in `FB_init` o al primo ciclo, mai nella parte ciclica;
+- controlla il risultato `<> 0` subito dopo e, se è 0, espone l'errore;
+- libera con `__DELETE` in `FB_exit`;
+- il layout di un tipo creato con `__NEW` cambia solo con un download: l'online change non è possibile.
+
+Motivo: online change bloccato, memory leak nel pool del router con sistema instabile, allocazione fallita che ritorna 0. Sintassi in `datatypes-memory.md`, `FB_init`/`FB_exit` in `advanced-patterns.md`.
 
 ## `EXTENDS`
 
+Prima scelta: interfaccia più composizione.
+
+- Fino a 2 livelli: libero.
+- 3° livello: solo con un caso (a), (b) o (c).
+- Dal 4° livello: vietato.
+- Si conta dalla prima base, anche se sta in una libreria esterna.
+
+Un livello non conta nel limite se valgono tutte:
+
+1. il FB è dichiarato `ABSTRACT`;
+2. almeno 2 FB concreti, già nel codice, lo estendono direttamente;
+3. è l'unico livello escluso nella catena (massimo reale: 4 livelli);
+4. lo proponi a Matteo e lo crei solo dopo il suo sì.
+
 ## Interfacce
 
+Ogni interfaccia eredita da `__System.IQueryInterface`, in modo diretto o indiretto. Così funziona `__QUERYINTERFACE`: per esempio la Unit comanda il reset solo ai figli che implementano `I_Resettable`. Una interfaccia piccola per ogni client, non una grande per tutti. Forma in `advanced-patterns.md`, Interface Implementation.
+
 ## Control e status word
+
+Control word e status word di un azionamento: `UNION` con la word intera (`rawData`) e una STRUCT di `BIT` (`signals`). Non usare maschere di bit. I nomi seguono `naming-conventions.md`.
+
+## Commenti in ST
+
+Le regole generali sui commenti stanno in `progettazione.md`. In ST:
+
+- `// ====` titolo di sezione e `// ==>` salto: servono a Matteo per navigare. Lasciali dove sono e ignorali.
+- `// !` commento nel corpo per una relazione che il codice non mostra subito. Leggilo e verificalo sempre sul codice.
+- `(* *)` nel corpo conta come commento: valgono le stesse regole.
+- Commento di dichiarazione: mettilo dove l'IDE lo mostra come tooltip.
