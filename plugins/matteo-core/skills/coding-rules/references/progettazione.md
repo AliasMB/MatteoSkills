@@ -12,8 +12,6 @@ Una struttura in più è un'interfaccia, un FB o classe base, un metodo generico
 
 Senza (a), (b) o (c) scrivi il codice diretto.
 
-Esempio: con un solo cilindro niente `FB_GenericActuator` con 12 parametri; con due cilindri uguali un `FB_Cylinder`; con azzeramenti diversi tra due macchine un'interfaccia `I_Homing`.
-
 Non scrivere un involucro che inoltra le chiamate dietro un'interfaccia grande: chiama direttamente il codice che fa il lavoro.
 
 ## Cerca prima di scrivere
