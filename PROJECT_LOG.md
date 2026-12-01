@@ -14,7 +14,7 @@ Fatto:
 
 Da verificare:
 - Difetto D2 chiuso: tolta da `review-plc.md` la sezione "Nomi" ("Gli altri nomi li controlla `tcnaming`: non segnalarli."). Decisione di Matteo: non serve dire di non fare un controllo, basta non scriverlo. `matteo-beckhoff` 1.9.3.
-- D1 provato con l'hook lanciato a mano sul repo usa e getta, non in una sessione nuova con 1.10.1 installato.
+- Chiuso: pushato `602aa03` e `169a0b8`, issue #17 chiusa, plugin installati `matteo-core` 1.10.1 e `matteo-beckhoff` 1.9.3. D1 provato in una sessione `claude -p` nuova: il contesto di `/mattpocock-skills:code-review` contiene i percorsi della cache 1.10.1/1.9.3 e la riga `RIFERIMENTO MANCANTE: review-python.md`.
 
 ## 2026-12-01 — issue #20, prova reale delle regole di progettazione in code-review (Claude Code)
 
