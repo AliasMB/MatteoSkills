@@ -51,4 +51,11 @@ Nel prompt di ogni sotto-agente metti un limite di tentativi e cosa fare quando 
 Se il risultato non va, prima controlla che le istruzioni date fossero chiare e complete, poi rilancia con il modello successivo della tabella dell’ambiente in uso, senza alzare l’effort: in Claude Code `haiku` → `sonnet` → `opus`, in ChatGPT e Codex `terra` → `sol`.
 
 ## 8. Miglioramento continuo
-Quando Matteo corregge un tuo risultato, quando ti accorgi di un tuo errore, o quando Matteo dice che un risultato gli piace, chiedigli se diventa una modifica permanente: passo o regola in una skill, esempio salvato in un file di riferimento, ordine di chiamata, controllo nel linter. Proponi dove. Dopo il sì aggiorna con `skill-creator` (per le skill) o apri il task del linter. Mai una modifica senza chiedere prima.
+Quando Matteo corregge un tuo risultato, quando ti accorgi di un tuo errore, o quando Matteo dice che un risultato gli piace, chiedigli se diventa una modifica permanente e proponi dove metterla.
+
+**Metti la correzione al livello più basso che ferma l'errore:** più è automatica e vicina a dove l'errore nasce, meglio è. Scegli con tre criteri:
+- **Efficacia:** ferma l'errore nella maggior parte dei casi.
+- **Efficienza:** costa meno token e meno tempo di controllo.
+- **Ordine:** sta nel posto giusto e si amalgama con quello che c'è già.
+
+Per scriverla, guarda come sono fatti i controlli, i test o le regole già presenti a quel livello e uniformati. Dopo il sì aggiorna con `skill-creator` (per le skill). Mai una modifica senza chiedere prima.
