@@ -2,6 +2,17 @@
 
 Diario del lavoro sulla repo `AliasMB/MatteoSkills`. Fino al 2026-12-01 il lavoro era tracciato solo nelle issue GitHub e nei commit.
 
+## 2026-12-01 — grilling: la review rimanda alle regole di progettazione (Claude Code)
+
+Fatto:
+- Grilling con Matteo sul doppione tra `review.md`/`review-plc.md` e i file di progettazione. Decisioni e contesto nell'issue #19 (implementazione + test unitari, `ready-for-agent`); prova in sessione vera nell'issue #20, bloccata da #19. Tutte e due figlie della #10.
+- Test fatto: un sotto-agente legge con Read un file della cache dei plugin (`…\plugins\cache\matteo-skills\matteo-core\1.9.1\…\progettazione.md`) senza errori, in modalità auto (quella che Matteo usa sempre).
+- Artefatto privato "Paletti di qualità LLM" con la mappa del progetto #10 (fasi, file, cosa lanciano gli hook): https://claude.ai/artifact/VU3exm1KqhxswetZ1KrUdz
+
+Da verificare:
+- Questa sessione è partita prima di `4f52c9b`: gli hook di blocco di `code-review` non erano caricati. Il passaggio di contesto dall'hook a `code-review` si prova solo in una sessione nuova (#20).
+- Decisione di lavoro: quando un lavoro diventa corposo si apre un'issue con il contesto e la risolve una sessione nuova.
+
 ## 2026-12-01 — issue #15, regole generali di progettazione e review (Claude Code)
 
 Fatto:
