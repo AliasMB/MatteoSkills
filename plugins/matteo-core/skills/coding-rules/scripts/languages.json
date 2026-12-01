@@ -1,0 +1,17 @@
+{
+  "skip_dirs": ["node_modules", "bin", "obj", "__pycache__", "venv", "_Boilerplate"],
+  "languages": {
+    "twincat-st": {
+      "ext": [".tcpou", ".tcdut", ".tcgvl", ".tcio"],
+      "design": ["matteo-beckhoff", "twincat-st", "progettazione-plc.md"],
+      "review": ["matteo-beckhoff", "twincat-st", "review-plc.md"]
+    },
+    "scl": { "ext": [".scl"] },
+    "python": { "ext": [".py"] },
+    "csharp": { "ext": [".cs"] },
+    "javascript": { "ext": [".js", ".mjs", ".cjs"] },
+    "typescript": { "ext": [".ts", ".tsx"] },
+    "c-cpp": { "ext": [".c", ".h", ".cpp", ".hpp"] },
+    "powershell": { "ext": [".ps1", ".psm1"] }
+  }
+}

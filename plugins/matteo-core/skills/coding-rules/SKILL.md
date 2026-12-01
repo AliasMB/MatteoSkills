@@ -27,6 +27,20 @@ Carica solo l'anello del passo in corso.
 
 I file di regole sono in `${CLAUDE_SKILL_DIR}/references/`: `progettazione.md` (progettazione) e `review.md` (sorgente di `CODING_STANDARDS.md`).
 
+## Copia nel repo
+
+`python ${CLAUDE_SKILL_DIR}/scripts/sync.py <repo>` scrive `CODING_STANDARDS.md` (da `review.md`) e `docs/standards/<linguaggio>.md` (dal file di review del linguaggio, es. `twincat-st` → `review-plc.md`) nel Blocco generato tra `<!-- coding-rules:start -->` e `<!-- coding-rules:end -->`. Le Regole del repo fuori dal blocco non si toccano. Con `--check` non scrive niente.
+
+| Esito | Uscita | Cosa fai |
+|---|---|---|
+| `aggiornata` | 0 | niente |
+| `mancante`, `vecchia` | 3, 4 | lancia `sync`, mostra il diff a Matteo, commit solo con il suo ok |
+| `modificata a mano`, `senza marcatori` | 5, 6 | non sovrascrivere: mostra il file a Matteo e proponi dove spostare il contenuto |
+
+I linguaggi vengono dalle estensioni (tabella in `scripts/languages.json`, condivisa con gli hook). Per correggerli scrivi fuori dal blocco di `CODING_STANDARDS.md` una riga `coding-rules linguaggi: twincat-st, scl`. Un linguaggio senza file di review dà `RIFERIMENTO MANCANTE`.
+
+Gli hook di `matteo-core` lanciano `sync --check` alla prima modifica di codice in un repo e prima di `code-review` (tool Skill o comando `/`): copia non `aggiornata` → `code-review` bloccata con motivo e azione.
+
 ## Commenti: la verità sta nel codice
 
 Ricava il significato solo dal codice. Leggi solo i commenti che iniziano con `!` e verificali sempre sul codice, in ogni fase: scrittura, review, diagnosi. Gli altri commenti possono essere vecchi: non usarli come prova.

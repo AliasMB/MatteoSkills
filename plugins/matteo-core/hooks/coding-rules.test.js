@@ -107,6 +107,9 @@ function cacheLayout(beckhoffVersions) {
   const refs = path.join(core, 'skills', 'coding-rules', 'references');
   fs.mkdirSync(refs, { recursive: true });
   fs.writeFileSync(path.join(refs, 'progettazione.md'), '# Progettazione\n');
+  const scripts = path.join(core, 'skills', 'coding-rules', 'scripts');
+  fs.mkdirSync(scripts);
+  fs.copyFileSync(path.join(__dirname, '..', 'skills', 'coding-rules', 'scripts', 'languages.json'), path.join(scripts, 'languages.json'));
   for (const v of beckhoffVersions) {
     const d = path.join(mk, 'matteo-beckhoff', v, 'skills', 'twincat-st', 'references');
     fs.mkdirSync(d, { recursive: true });
@@ -127,4 +130,83 @@ test('PreToolUse in cache: prende il file PLC della versione più alta di matteo
 
 test('PreToolUse in cache senza matteo-beckhoff -> RIFERIMENTO MANCANTE', () => {
   assert.match(editWith(cacheLayout([])), /RIFERIMENTO MANCANTE: progettazione-plc\.md/);
+});
+
+// Copia delle regole nel repo: sync --check alla prima modifica e prima di code-review.
+const SYNC = path.join(__dirname, '..', 'skills', 'coding-rules', 'scripts', 'sync.py');
+
+function gitRepo() {
+  const repo = mkdir();
+  fs.mkdirSync(path.join(repo, '.git'));
+  fs.mkdirSync(path.join(repo, 'PLC'));
+  fs.writeFileSync(path.join(repo, 'PLC', 'FB_Motor.TcPOU'), '');
+  return repo;
+}
+function syncWrite(repo) { execFileSync('python', [SYNC, repo]); }
+function makeOld(repo) {
+  const p = path.join(repo, 'CODING_STANDARDS.md');
+  fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/versione: \S+/, 'versione: 0.0.0'));
+}
+function hook(event) { const out = run(event); return out ? JSON.parse(out) : null; }
+const skill = (repo, name) => hook({ hook_event_name: 'PreToolUse', session_id: 'r', tool_name: 'Skill',
+  tool_input: { skill: name }, cwd: repo });
+const prompt = (repo, text) => hook({ hook_event_name: 'UserPromptSubmit', session_id: 'r', prompt: text, cwd: repo });
+
+test('PreToolUse: prima modifica in un repo -> una riga con l esito di sync --check', () => {
+  const repo = gitRepo();
+  const ctx = edit(path.join(repo, 'PLC', 'FB_Motor.TcPOU'));
+  const line = ctx.split('\n').filter(l => l.includes('sync --check'));
+  assert.strictEqual(line.length, 1);
+  assert.match(line[0], /CODING_STANDARDS\.md: mancante/);
+});
+
+test('PreToolUse: sync --check una volta sola per repo nella sessione', () => {
+  const repo = gitRepo();
+  edit(path.join(repo, 'PLC', 'FB_Motor.TcPOU'));
+  fs.writeFileSync(path.join(repo, 'x.py'), '');
+  assert.doesNotMatch(edit(path.join(repo, 'x.py')), /sync --check/);
+});
+
+test('PreToolUse: sync --check anche con coding-rules già caricata', () => {
+  const repo = gitRepo();
+  const t = path.join(mkdir(), 't.jsonl');
+  fs.writeFileSync(t, '{"skill":"matteo-core:coding-rules"}\n');
+  const ctx = edit(path.join(repo, 'PLC', 'FB_Motor.TcPOU'), 's5', t);
+  assert.match(ctx, /sync --check/);
+  assert.doesNotMatch(ctx, /^# Progettazione$/m);
+});
+
+test('code-review dal tool Skill: copia vecchia -> deny con motivo e azione', () => {
+  const repo = gitRepo();
+  syncWrite(repo);
+  makeOld(repo);
+  const out = skill(repo, 'mattpocock-skills:code-review').hookSpecificOutput;
+  assert.strictEqual(out.permissionDecision, 'deny');
+  assert.match(out.permissionDecisionReason, /CODING_STANDARDS\.md: vecchia/);
+  assert.match(out.permissionDecisionReason, /sync\.py/);
+});
+
+test('code-review dal tool Skill: copia aggiornata -> passa', () => {
+  const repo = gitRepo();
+  syncWrite(repo);
+  assert.strictEqual(skill(repo, 'mattpocock-skills:code-review'), null);
+});
+
+test('altra skill dal tool Skill -> niente', () => {
+  const repo = gitRepo();
+  assert.strictEqual(skill(repo, 'mattpocock-skills:tdd'), null);
+});
+
+test('code-review scritto da Matteo con / -> il controllo scatta e blocca', () => {
+  const repo = gitRepo();
+  const out = prompt(repo, '/mattpocock-skills:code-review HEAD~3');
+  assert.strictEqual(out.decision, 'block');
+  assert.match(out.reason, /CODING_STANDARDS\.md: mancante/);
+  syncWrite(repo);
+  assert.strictEqual(prompt(repo, '/code-review'), null);
+});
+
+test('prompt normale -> niente', () => {
+  const repo = gitRepo();
+  assert.strictEqual(prompt(repo, 'fai la code-review dopo'), null);
 });

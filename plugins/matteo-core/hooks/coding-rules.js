@@ -1,23 +1,22 @@
 // Attivazione di coding-rules, senza giudizio dell'LLM.
 // SessionStart: una riga se la cartella di lavoro contiene codice.
 // PreToolUse (Edit/Write): alla prima modifica di un file di codice nella sessione inserisce
-// progettazione.md e il file di progettazione del linguaggio, se coding-rules non è già caricata.
+// progettazione.md e il file di progettazione del linguaggio, se coding-rules non è già caricata;
+// alla prima modifica in un repo riporta in una riga l'esito di `sync --check`.
+// PreToolUse (Skill) e UserPromptSubmit (comando `/` di Matteo): code-review bloccata se la copia
+// delle regole nel repo non è aggiornata.
 const fs = require('fs'), os = require('os'), path = require('path');
+const { spawnSync } = require('child_process');
 
-const LANGS = {
-  'twincat-st': ['.tcpou', '.tcdut', '.tcgvl', '.tcio'],
-  'scl': ['.scl'],
-  'python': ['.py'],
-  'csharp': ['.cs'],
-  'javascript': ['.js', '.mjs', '.cjs'],
-  'typescript': ['.ts', '.tsx'],
-  'c-cpp': ['.c', '.h', '.cpp', '.hpp'],
-  'powershell': ['.ps1', '.psm1'],
-};
-// Linguaggio -> [plugin, skill, file] del file di progettazione del linguaggio.
-const DESIGN = { 'twincat-st': ['matteo-beckhoff', 'twincat-st', 'progettazione-plc.md'] };
-const SKIP_DIRS = new Set(['node_modules', 'bin', 'obj', '__pycache__', 'venv', '_Boilerplate']);
 const ROOT = path.join(__dirname, '..');
+const SCRIPTS = path.join(ROOT, 'skills', 'coding-rules', 'scripts');
+const SYNC = path.join(SCRIPTS, 'sync.py');
+// Tabella unica dei linguaggi, condivisa con sync.py.
+const CONF = JSON.parse(fs.readFileSync(path.join(SCRIPTS, 'languages.json'), 'utf8'));
+const LANGS = Object.fromEntries(Object.entries(CONF.languages).map(([l, c]) => [l, c.ext]));
+// Linguaggio -> [plugin, skill, file] del file di progettazione del linguaggio.
+const DESIGN = Object.fromEntries(Object.entries(CONF.languages).filter(([, c]) => c.design).map(([l, c]) => [l, c.design]));
+const SKIP_DIRS = new Set(CONF.skip_dirs);
 
 function langOf(file) {
   const ext = path.extname(file).toLowerCase();
@@ -70,25 +69,71 @@ function codingRulesLoaded(transcript) {
     || /<command-name>\/?(?:[\w-]+:)?coding-rules<\/command-name>/.test(text);
 }
 
+// Radice git del percorso: la prima cartella che contiene `.git`, risalendo.
+function gitRoot(dir) {
+  for (let d = path.resolve(dir); ; d = path.dirname(d)) {
+    if (fs.existsSync(path.join(d, '.git'))) return d;
+    if (path.dirname(d) === d) return null;
+  }
+}
+
+// Esito di `sync --check`: { code, text } con code 0 aggiornata, 3-6 copia da sistemare, null se non eseguito.
+function syncCheck(repo) {
+  for (const py of ['python', 'py']) {
+    const r = spawnSync(py, [SYNC, repo, '--check'], { encoding: 'utf8', timeout: 30000 });
+    if (r.error && r.error.code === 'ENOENT') continue;
+    const text = (r.stdout || '').trim().split(/\r?\n/).filter(Boolean).join('; ');
+    return { code: r.status >= 3 && r.status <= 6 || r.status === 0 ? r.status : null, text: text || (r.stderr || '').trim() };
+  }
+  return { code: null, text: 'python non trovato' };
+}
+
+function syncAction(repo, r) {
+  if (r.code === null) return `sync --check non riuscito: ${r.text}.`;
+  const act = r.code === 5 || r.code === 6
+    ? 'Non sovrascrivere: mostra il file a Matteo e proponi dove spostare il contenuto; decide lui.'
+    : `Aggiorna con \`python "${SYNC}" "${repo}"\`, mostra il diff a Matteo, commit solo con il suo ok.`;
+  return `${r.text}. ${r.code ? act : ''}`.trim();
+}
+
 function preToolUse(ev) {
+  if (ev.tool_name === 'Skill') return codeReview(ev, ev.tool_input && ev.tool_input.skill);
   const file = ev.tool_input && ev.tool_input.file_path;
   const lang = file && langOf(file);
   if (!lang) return;
   const state = path.join(os.tmpdir(), `matteo-coding-rules-${String(ev.session_id).replace(/[^\w-]/g, '_')}.json`);
   let done = [];
   try { done = JSON.parse(fs.readFileSync(state, 'utf8')); } catch {}
-  const todo = ['generale', ...(DESIGN[lang] ? [lang] : [])].filter(k => !done.includes(k));
+  const repo = gitRoot(path.dirname(path.resolve(ev.cwd || process.cwd(), file)));
+  const todo = ['generale', ...(DESIGN[lang] ? [lang] : []), ...(repo ? [`sync:${repo}`] : [])].filter(k => !done.includes(k));
   if (!todo.length) return;
   fs.writeFileSync(state, JSON.stringify([...done, ...todo]));
-  if (codingRulesLoaded(ev.transcript_path)) return;
-  const parts = todo.map(k => {
-    const [plugin, skill, name] = k === 'generale' ? ['matteo-core', 'coding-rules', 'progettazione.md'] : DESIGN[k];
-    const p = k === 'generale' ? path.join(ROOT, 'skills', skill, 'references', name) : skillFile(plugin, skill, name);
-    return p ? fs.readFileSync(p, 'utf8') : `RIFERIMENTO MANCANTE: ${name} (cercato da hook coding-rules di matteo-core)`;
-  });
-  const head = `Prima modifica di codice ${lang} nella sessione: regole di progettazione (mappa completa nella skill \`coding-rules\`).`;
-  process.stdout.write(JSON.stringify({ hookSpecificOutput: {
-    hookEventName: 'PreToolUse', additionalContext: [head, ...parts].join('\n\n') } }));
+  const out = [];
+  const rules = todo.filter(k => !k.startsWith('sync:'));
+  if (rules.length && !codingRulesLoaded(ev.transcript_path)) {
+    out.push(`Prima modifica di codice ${lang} nella sessione: regole di progettazione (mappa completa nella skill \`coding-rules\`).`);
+    out.push(...rules.map(k => {
+      const [plugin, skill, name] = k === 'generale' ? ['matteo-core', 'coding-rules', 'progettazione.md'] : DESIGN[k];
+      const p = k === 'generale' ? path.join(ROOT, 'skills', skill, 'references', name) : skillFile(plugin, skill, name);
+      return p ? fs.readFileSync(p, 'utf8') : `RIFERIMENTO MANCANTE: ${name} (cercato da hook coding-rules di matteo-core)`;
+    }));
+  }
+  if (todo.includes(`sync:${repo}`)) out.push(`Copia delle regole nel repo (sync --check): ${syncAction(repo, syncCheck(repo))}`);
+  if (out.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: {
+    hookEventName: 'PreToolUse', additionalContext: out.join('\n\n') } }));
+}
+
+// Prima di code-review: copia non aggiornata -> blocco con motivo e azione.
+function codeReview(ev, name) {
+  if (!/(^|:)code-review$/.test(String(name || ''))) return;
+  const repo = gitRoot(ev.cwd || process.cwd());
+  if (!repo) return;
+  const r = syncCheck(repo);
+  if (r.code === 0) return;
+  const reason = `code-review bloccata: copia delle regole nel repo non aggiornata. ${syncAction(repo, r)}`;
+  process.stdout.write(JSON.stringify(ev.hook_event_name === 'UserPromptSubmit'
+    ? { decision: 'block', reason }
+    : { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }));
 }
 
 function sessionStart(ev) {
@@ -100,4 +145,8 @@ try {
   const ev = JSON.parse(fs.readFileSync(0, 'utf8'));
   if (ev.hook_event_name === 'SessionStart') sessionStart(ev);
   else if (ev.hook_event_name === 'PreToolUse') preToolUse(ev);
+  else if (ev.hook_event_name === 'UserPromptSubmit') {
+    const m = /^\s*\/(\S+)/.exec(ev.prompt || '');
+    if (m) codeReview(ev, m[1]);
+  }
 } catch {} // un hook di contesto non deve mai bloccare la sessione
