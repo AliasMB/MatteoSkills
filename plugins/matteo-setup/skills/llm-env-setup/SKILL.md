@@ -27,6 +27,8 @@ Se Matteo chiede il setup per **tutti** gli ambienti installati sulla macchina, 
 | `uv tool install agent-reach` o `pip install agent-reach` | **Vietato.** Il pacchetto `agent-reach` su PyPI **non** è il progetto di Panniantong. Usa **solo** l'URL `.zip` della release GitHub ufficiale. |
 | `npx skills add` senza `--copy` su Windows | **Vietato.** Senza Developer Mode o privilegi admin i symlink falliscono su Windows. Passa sempre `--copy`. |
 | Installare `mattpocock/skills` su Claude Code sia come plugin sia con `npx skills` | **Vietato.** Duplica tutte le skill. Su Claude Code usa `claude plugin install`; usa `npx skills` solo su Antigravity/Codex (o come fallback se il marketplace non risponde). |
+| `git fetch`/`push` su repo privati con `credential.helper=manager` | Esegui `gh auth setup-git` dopo `gh auth login`, così Git usa il token di `gh` senza bloccarsi su prompt GUI. |
+| `[Environment]::SetEnvironmentVariable(..., "User")` su Windows | Può bloccarsi sul broadcast `WM_SETTINGCHANGE`. Scrivi la variabile direttamente in `HKCU:\Environment` con `Set-ItemProperty -Path 'HKCU:\Environment' -Name <VAR> -Value <VAL>`. |
 
 ## 3. Procedura di installazione
 
@@ -76,6 +78,14 @@ npx -y skills@latest add vercel-labs/agent-browser -g -a <AGENT_ID> --copy -y
   npx -y skills@latest add mattpocock/skills -g -a <AGENT_ID> --all --copy -y
   ```
 
+### E. GitHub CLI e credenziali Git (se usi repo privati)
+
+Se `gh` è autenticato (`gh auth status`), collega Git al token di `gh` per evitare blocchi di `credential.helper=manager` nei comandi non interattivi:
+
+```powershell
+gh auth setup-git
+```
+
 ## 4. Verifica finale obbligatoria
 
 Non dichiarare il setup completato senza aver eseguito e mostrato l'esito di:
@@ -84,6 +94,8 @@ Non dichiarare il setup completato senza aver eseguito e mostrato l'esito di:
 npx -y skills@latest list -g
 agent-reach doctor
 agent-browser --version
+gh auth status
+git config --get-all credential.https://github.com.helper
 ```
 
 Chiudi con una tabella riepilogativa: **Ambiente rilevato**, **Strumento**, **Metodo usato**, **Esito verifica (`OK` / `ERRORE`)**.

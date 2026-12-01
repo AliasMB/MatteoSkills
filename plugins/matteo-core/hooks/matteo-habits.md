@@ -46,7 +46,7 @@ Passa sempre modello ed effort espliciti.
 | Coordinatore · architettura, incarichi complessi o ambigui, coordinamento di agenti | `sol` · `medium` | `opus` · `medium` |
 | Task semplice · percorso noto, estrazione dati, ricerca semplice o controllo puntuale | `terra` · `medium` | `haiku` · `xhigh` |
 
-Nel prompt di ogni sotto-agente metti un limite di tentativi e cosa fare quando lo raggiunge (fermarsi e riportare cosa manca). Se il task ha più parti indipendenti, lancia un agente per parte.
+Nel prompt di ogni sotto-agente passa i percorsi locali esatti (o il diff) dei file da confrontare e tara il limite di tentativi sul numero di file da leggere (almeno una lettura per file di riferimento più margine) indicando cosa fare se lo raggiunge (fermarsi e riportare cosa manca), così non si ferma a metà verifica. Se il task ha più parti indipendenti, lancia un agente per parte.
 
 Se il risultato non va, prima controlla che le istruzioni date fossero chiare e complete, poi rilancia con il modello successivo della tabella dell’ambiente in uso, senza alzare l’effort: in Claude Code `haiku` → `sonnet` → `opus`, in ChatGPT e Codex `terra` → `sol`.
 
