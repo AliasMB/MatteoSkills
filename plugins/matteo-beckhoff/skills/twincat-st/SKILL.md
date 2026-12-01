@@ -21,9 +21,6 @@ Leggi il riferimento adatto prima di scrivere codice o avviare un collaudo. I fi
 
 - Prima di progettare: skill `coding-rules`, poi `progettazione-plc.md`.
 - Review: `review-plc.md`, sorgente di `docs/standards/twincat-st.md` nel repo (lo scrive `sync` di `coding-rules`).
-
-Se un anello citato qui non esiste, fermati e scrivi `RIFERIMENTO MANCANTE: <nome> (cercato da twincat-st/SKILL.md)`.
-
 ## Cadenza dei controlli
 
 | Quando | Controllo |
@@ -34,7 +31,7 @@ Se un anello citato qui non esiste, fermati e scrivi `RIFERIMENTO MANCANTE: <nom
 | Prima di chiudere un ticket | `ci.cmd` completo in modalità `checkMemory` (`TEST_MEMORY_SLOWTESTING` non impostata), in background (procedura sotto) |
 | Al push | CI sul runner |
 
-Se il repo non ha `ci.cmd`, scrivi `RIFERIMENTO MANCANTE: <comando> (cercato da twincat-st/SKILL.md)` e chiedi a Matteo quale comando usare.
+Se il repo non ha `ci.cmd`, chiedi a Matteo quale comando usare.
 
 ## Run completo in background
 
