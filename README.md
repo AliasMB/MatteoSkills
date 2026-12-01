@@ -4,7 +4,7 @@ Marketplace di plugin per Claude Code.
 
 | Plugin | Contenuto |
 |---|---|
-| `matteo-core` | Contratto di lavoro e attivazione di `coding-rules` (hook), `coding-rules`, `activity-log` |
+| `matteo-core` | Contratto di lavoro e attivazione di `coding-rules` e `checks.cmd` del repo dopo ogni modifica (hook), `coding-rules`, `activity-log` |
 | `matteo-siemens` | `tia-portal-scl-blocks` |
 | `matteo-beckhoff` | `twincat-st` |
 | `matteo-omron` | `omron-sysmac` |
