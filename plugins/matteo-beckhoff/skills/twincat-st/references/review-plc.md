@@ -30,7 +30,3 @@ Questi casi non sono smell in ST. Valgono solo per TwinCAT.
 - Assegnazione dentro un'espressione. È ammessa `A := B := 0`.
 - `JMP`: usa `RETURN`.
 - FB derivato, o che implementa un'interfaccia, che al posto della base cambia il comportamento per il chiamante.
-
-## Nomi
-
-Gli altri nomi li controlla `tcnaming`: non segnalarli.

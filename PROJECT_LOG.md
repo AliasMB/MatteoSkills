@@ -13,7 +13,7 @@ Fatto:
 - Difetto D1 corretto: con copia aggiornata l'hook scartava la riga `RIFERIMENTO MANCANTE: review-python.md` di `sync --check`. Ora la passa in `additionalContext` ("Riporta a Matteo nella review"). Test nuovo, `matteo-core` 1.10.1. Suite verde (31 JS + 16 Python), validate verde.
 
 Da verificare:
-- Difetto D2 aperto: `review-plc.md` riga "Gli altri nomi li controlla `tcnaming`" ha perso il riferimento dopo #20 (tolta la riga Manager/Helper/Handler). Il revisore ha chiesto se Handler va segnalato o lo controlla `tcnaming`. Correzione da decidere con Matteo.
+- Difetto D2 chiuso: tolta da `review-plc.md` la sezione "Nomi" ("Gli altri nomi li controlla `tcnaming`: non segnalarli."). Decisione di Matteo: non serve dire di non fare un controllo, basta non scriverlo. `matteo-beckhoff` 1.9.3.
 - D1 provato con l'hook lanciato a mano sul repo usa e getta, non in una sessione nuova con 1.10.1 installato.
 
 ## 2026-12-01 — issue #20, prova reale delle regole di progettazione in code-review (Claude Code)
