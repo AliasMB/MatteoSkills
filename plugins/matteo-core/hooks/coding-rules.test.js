@@ -213,6 +213,16 @@ test('code-review con / e copia aggiornata -> stessi percorsi del tool Skill', (
   assert.strictEqual(out.additionalContext, skill(repo, 'mattpocock-skills:code-review').hookSpecificOutput.additionalContext);
 });
 
+test('code-review con copia aggiornata e linguaggio senza review -> riga RIFERIMENTO MANCANTE di sync', () => {
+  const repo = gitRepo();
+  fs.writeFileSync(path.join(repo, 'export.py'), '');
+  syncWrite(repo);
+  const out = skill(repo, 'mattpocock-skills:code-review').hookSpecificOutput;
+  assert.strictEqual(out.permissionDecision, undefined);
+  assert.match(out.additionalContext, /sotto-agente Standards/);
+  assert.match(out.additionalContext, /RIFERIMENTO MANCANTE: review-python\.md \(cercato da coding-rules\/scripts\/sync\.py\)/);
+});
+
 test('code-review in cache senza matteo-beckhoff -> RIFERIMENTO MANCANTE per il file PLC', () => {
   const script = cacheLayout([]);
   const core = path.join(path.dirname(script), '..');

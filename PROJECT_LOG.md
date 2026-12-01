@@ -2,6 +2,20 @@
 
 Diario del lavoro sulla repo `AliasMB/MatteoSkills`. Fino al 2026-12-01 il lavoro era tracciato solo nelle issue GitHub e nei commit.
 
+## 2026-12-01 — issue #17, prova end-to-end su un repo usa e getta (Claude Code)
+
+Fatto:
+- Plugin installati: `matteo-beckhoff` 1.9.1 → 1.9.2, `matteo-core` 1.10.0. Repo nello scratchpad: `FB_Station.TcPOU` + `checks.cmd` finto (esce 1 e stampa gli argomenti), poi `FB_ClampHandler.TcPOU` (commento di ripiego, `WHILE` senza limite, `__NEW` ciclico, nome Handler) e `tools/export.py` (`while True` con commento nel corpo).
+- Tre sessioni `claude -p --output-format stream-json --include-hook-events`, hook letti dagli eventi:
+  - S1: SessionStart "Repo con codice twincat-st: prima di progettare carica `coding-rules`."; prima `Edit` → `# Progettazione` + `# Progettazione PLC` + "Copia delle regole nel repo (sync --check): … mancante"; PostToolUse `checks.cmd` → uscita 2 con "CHECKS-FINTO-E2E17: ricevuto --file …"; tool Skill `code-review` → `deny` con `mancante`.
+  - `sync` scrive i due file (uscita 0). Versione cambiata a mano in `docs/standards/twincat-st.md` → S2: `code-review` → `deny` con `vecchia`.
+  - S3: `/mattpocock-skills:code-review 5569bd3` con copia aggiornata → percorsi dei due file di progettazione al sotto-agente Standards, che li legge. Trovate tutte le violazioni piantate. Regole PLC non applicate a `export.py`; applicata solo la regola generale dei commenti (vale per ogni linguaggio).
+- Difetto D1 corretto: con copia aggiornata l'hook scartava la riga `RIFERIMENTO MANCANTE: review-python.md` di `sync --check`. Ora la passa in `additionalContext` ("Riporta a Matteo nella review"). Test nuovo, `matteo-core` 1.10.1. Suite verde (31 JS + 16 Python), validate verde.
+
+Da verificare:
+- Difetto D2 aperto: `review-plc.md` riga "Gli altri nomi li controlla `tcnaming`" ha perso il riferimento dopo #20 (tolta la riga Manager/Helper/Handler). Il revisore ha chiesto se Handler va segnalato o lo controlla `tcnaming`. Correzione da decidere con Matteo.
+- D1 provato con l'hook lanciato a mano sul repo usa e getta, non in una sessione nuova con 1.10.1 installato.
+
 ## 2026-12-01 — issue #20, prova reale delle regole di progettazione in code-review (Claude Code)
 
 Fatto:

@@ -103,8 +103,9 @@ function syncCheck(repo) {
   for (const py of ['python', 'py']) {
     const r = spawnSync(py, [SYNC, repo, '--check'], { encoding: 'utf8', timeout: 30000 });
     if (r.error && r.error.code === 'ENOENT') continue;
-    const text = (r.stdout || '').trim().split(/\r?\n/).filter(Boolean).join('; ');
-    if ([0, 3, 4, 5, 6].includes(r.status)) return { code: r.status, text };
+    const lines = (r.stdout || '').trim().split(/\r?\n/).filter(Boolean);
+    const text = lines.join('; ');
+    if ([0, 3, 4, 5, 6].includes(r.status)) return { code: r.status, text, lines };
     last = text || (r.stderr || '').trim() || (r.error ? r.error.message : `uscita ${r.status}`);
   }
   return { code: null, text: last };
@@ -153,11 +154,16 @@ function codeReview(ev, name) {
   const r = syncCheck(repo);
   if (r.code === 0) {
     const files = designPaths(repo);
+    // Linguaggio del repo senza review: sync lo segnala senza bloccare, la review lo deve riportare a Matteo.
+    const missing = r.lines.filter(l => l.startsWith('RIFERIMENTO MANCANTE'));
     // Percorsi, non testo: il sotto-agente legge i file da solo e l'LLM principale non riassume le regole.
-    if (files.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: {
-      hookEventName: ev.hook_event_name, additionalContext: 'Prima di code-review: passa al sotto-agente Standards '
-        + 'questi file di progettazione, insieme ai file degli standard del repo. Passa i percorsi, non il testo: '
-        + `il sotto-agente li legge da solo.\n${files.map(f => `- ${f}`).join('\n')}` } }));
+    const ctx = [];
+    if (files.length) ctx.push('Prima di code-review: passa al sotto-agente Standards '
+      + 'questi file di progettazione, insieme ai file degli standard del repo. Passa i percorsi, non il testo: '
+      + `il sotto-agente li legge da solo.\n${files.map(f => `- ${f}`).join('\n')}`);
+    if (missing.length) ctx.push(`Riporta a Matteo nella review:\n${missing.join('\n')}`);
+    if (ctx.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: {
+      hookEventName: ev.hook_event_name, additionalContext: ctx.join('\n\n') } }));
     return;
   }
   // Controllo non eseguito: non è una copia vecchia, code-review parte con l'avviso.
