@@ -24,7 +24,7 @@ function langOf(file) {
   return Object.keys(LANGS).find(l => LANGS[l].includes(ext));
 }
 
-// shortcut: visita al massimo 4 livelli e 20000 voci; codice più in profondità non viene visto.
+// shortcut: visita in ampiezza (BFS) al massimo 8 livelli e 20000 voci; codice più in profondità non viene visto.
 function langsIn(dir) {
   const found = new Set();
   const queue = [[dir, 0]];
@@ -36,7 +36,7 @@ function langsIn(dir) {
     for (const e of entries) {
       seen++;
       if (e.isDirectory()) {
-        if (depth < 4 && !e.name.startsWith('.') && !SKIP_DIRS.has(e.name)) queue.push([path.join(d, e.name), depth + 1]);
+        if (depth < 8 && !e.name.startsWith('.') && !SKIP_DIRS.has(e.name)) queue.push([path.join(d, e.name), depth + 1]);
       } else {
         const l = langOf(e.name);
         if (l) found.add(l);

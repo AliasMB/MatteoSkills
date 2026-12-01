@@ -12,6 +12,7 @@ i linguaggi ricavati dalle estensioni. Il blocco di CODING_STANDARDS.md elenca a
 file di progettazione da verificare (generale + `design` dei linguaggi), come nomi logici.
 """
 import argparse, hashlib, json, re, sys
+from collections import deque
 from pathlib import Path
 
 START, END = '<!-- coding-rules:start -->', '<!-- coding-rules:end -->'
@@ -55,13 +56,13 @@ def source(plugin, skill, name):
     return None
 
 
-# shortcut: visita al massimo 4 livelli e 20000 voci, come l'hook SessionStart; codice più in profondità non viene visto.
+# shortcut: visita in ampiezza (BFS) al massimo 8 livelli e 20000 voci, come l'hook SessionStart; codice più in profondità non viene visto.
 def langs_in(repo):
     ext = {e: lang for lang, c in CONF['languages'].items() for e in c['ext']}
     skip = set(CONF['skip_dirs'])
-    found, stack, seen = set(), [(repo, 0)], 0
-    while stack and seen < 20000:
-        d, depth = stack.pop()
+    found, queue, seen = set(), deque([(repo, 0)]), 0
+    while queue and seen < 20000:
+        d, depth = queue.popleft()
         try:
             entries = list(d.iterdir())
         except OSError:
@@ -69,8 +70,8 @@ def langs_in(repo):
         for e in entries:
             seen += 1
             if e.is_dir():
-                if depth < 4 and not e.name.startswith('.') and e.name not in skip:
-                    stack.append((e, depth + 1))
+                if depth < 8 and not e.name.startswith('.') and e.name not in skip:
+                    queue.append((e, depth + 1))
             elif e.suffix.lower() in ext:
                 found.add(ext[e.suffix.lower()])
     return sorted(found)

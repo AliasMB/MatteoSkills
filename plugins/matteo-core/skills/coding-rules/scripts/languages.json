@@ -2,7 +2,7 @@
   "skip_dirs": ["node_modules", "bin", "obj", "__pycache__", "venv", "_Boilerplate"],
   "languages": {
     "twincat-st": {
-      "ext": [".tcpou", ".tcdut", ".tcgvl", ".tcio"],
+      "ext": [".tcpou", ".tcdut", ".tcgvl", ".tcio", ".tsproj", ".plcproj"],
       "design": ["matteo-beckhoff", "twincat-st", "progettazione-plc.md"],
       "review": ["matteo-beckhoff", "twincat-st", "review-plc.md"]
     },

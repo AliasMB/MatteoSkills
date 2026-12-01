@@ -187,6 +187,18 @@ class Sync(unittest.TestCase):
             p.write_bytes(p.read_bytes().replace(b'\n', b'\r\n'))
         self.assertEqual(self.run_sync('--check').returncode, 0)
 
+    def test_albero_twincat_profondo_e_tsproj(self):
+        (self.repo / 'PLC' / 'FB_Motor.TcPOU').unlink()
+        self.write(self.repo / 'Sol' / 'Proj' / 'PLC' / 'POUs' / 'Unit' / 'Sub' / 'FB_Deep.TcPOU', '')
+        self.run_sync()
+        self.assertTrue((self.repo / 'docs' / 'standards' / 'twincat-st.md').is_file())
+        (self.repo / 'Sol' / 'Proj' / 'PLC' / 'POUs' / 'Unit' / 'Sub' / 'FB_Deep.TcPOU').unlink()
+        (self.repo / 'docs' / 'standards' / 'twincat-st.md').unlink()
+        (self.repo / 'CODING_STANDARDS.md').unlink()
+        self.write(self.repo / 'Machine.tsproj', '')
+        self.run_sync()
+        self.assertTrue((self.repo / 'docs' / 'standards' / 'twincat-st.md').is_file())
+
 
 if __name__ == '__main__':
     unittest.main()

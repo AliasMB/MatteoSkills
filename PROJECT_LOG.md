@@ -2,6 +2,22 @@
 
 Diario del lavoro sulla repo `AliasMB/MatteoSkills`. Fino al 2026-12-01 il lavoro era tracciato solo nelle issue GitHub e nei commit.
 
+## 2026-12-01 — code-review globale spec #10 e ritocchi matteo-core (Antigravity)
+
+Fatto:
+- `/code-review` sul diff `299bb53...HEAD` contro la spec #10 (Standards: 0 violazioni attive; Spec: verificati i 6 rilievi con Matteo).
+- Verificati tutti i percorsi di `RIFERIMENTO MANCANTE` in `coding-rules.js` e `sync.py`: nessuno resta silenzioso (unico caso silenzioso era il cap `depth < 4` su alberi TwinCAT profondi).
+- `matteo-core` 1.10.1 → 1.10.2:
+  - `${CLAUDE_SKILL_DIR}/scripts/languages.json` nelle righe 40, 50, 54 di `coding-rules/SKILL.md`.
+  - `languages.json`: aggiunti `.tsproj` e `.plcproj` a `twincat-st`.
+  - `sync.py` e `coding-rules.js`: profondità scansione alzata da `depth < 4` a `depth < 8`, allineato `sync.py` a BFS (`deque`).
+  - Test aggiunti in `test_sync.py` (17) e `coding-rules.test.js` (32 JS totali).
+
+Decisioni di Matteo:
+- US 19 (promozione automatica pattern "su proposta" in Retro): derogata per ora; se un pattern ricorre più volte Matteo lo sposta a mano.
+- US 18 (esempi validati e test per pattern TwinCAT): aperto ticket #21 (`ready-for-agent`) per il documento di esempi didattici e criteri di test e l'aggiornamento della tabella in `progettazione-plc.md`.
+- Chiusa la mappa #1 su GitHub.
+
 ## 2026-12-01 — issue #18, revisione della spec takumi-repo (Claude Code)
 
 - Elenco dei 10 punti emersi nel commento https://github.com/AliasMB/MatteoSkills/issues/18#issuecomment-7313142110.

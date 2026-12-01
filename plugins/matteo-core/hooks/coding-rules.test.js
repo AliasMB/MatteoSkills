@@ -270,3 +270,15 @@ test('code-review con CODING_STANDARDS.md senza marcatori -> deny, non sovrascri
 test('code-review fuori da un repo git -> niente', () => {
   assert.strictEqual(skill(mkdir(), 'code-review'), null);
 });
+
+test('SessionStart rileva TwinCAT oltre 4 livelli e da .tsproj', () => {
+  const deep = mkdir();
+  const sub = path.join(deep, 'Sol', 'Proj', 'PLC', 'POUs', 'Unit', 'Sub');
+  fs.mkdirSync(sub, { recursive: true });
+  fs.writeFileSync(path.join(sub, 'FB_Deep.TcPOU'), '');
+  assert.match(run({ hook_event_name: 'SessionStart', cwd: deep }), /twincat-st/);
+
+  const proj = mkdir();
+  fs.writeFileSync(path.join(proj, 'Machine.tsproj'), '');
+  assert.match(run({ hook_event_name: 'SessionStart', cwd: proj }), /twincat-st/);
+});
