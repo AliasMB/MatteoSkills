@@ -6,7 +6,8 @@ Diario del lavoro sulla repo `AliasMB/MatteoSkills`. Fino al 2026-12-01 il lavor
 
 - `hooks/coding-rules.js`: la `code-review` di Claude Code è sempre bloccata, si usa `mattpocock-skills:code-review`. `coding-rules` e `README.md` allineati; dopo ogni correzione al codice si rifà la review. `matteo-core` 1.11.0.
 - `review-plc.md`: quattro verifiche sugli FB asincroni. `build-and-test.md`: fermo o allarme "letto nel sorgente" finché non provato. `matteo-beckhoff` 1.11.0.
-- Test hook 33/33, sync 17/17, validate verde. Da fare: installare i plugin e `sync` nei repo.
+- Review `mattpocock-skills:code-review`: blocco anche fuori da un repo git, nome completo ovunque, limite `npx skills` in `README.md`; `matteo-core` 1.11.1.
+- Test hook 34/34, sync 17/17, validate verde. Da fare: installare i plugin e `sync` nei repo.
 
 ## 2026-12-01 — retro sul lavoro di #11–#20 (Claude Code)
 

@@ -278,8 +278,12 @@ test('code-review di Claude Code -> bloccata anche con copia aggiornata, indica 
   assert.match(p.reason, /mattpocock-skills:code-review/);
 });
 
-test('code-review fuori da un repo git -> niente', () => {
-  assert.strictEqual(skill(mkdir(), 'code-review'), null);
+test('code-review di Claude Code fuori da un repo git -> bloccata', () => {
+  assert.strictEqual(skill(mkdir(), 'code-review').hookSpecificOutput.permissionDecision, 'deny');
+});
+
+test('mattpocock code-review fuori da un repo git -> niente', () => {
+  assert.strictEqual(skill(mkdir(), 'mattpocock-skills:code-review'), null);
 });
 
 test('SessionStart rileva TwinCAT oltre 4 livelli e da .tsproj', () => {

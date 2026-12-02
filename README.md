@@ -4,7 +4,7 @@ Marketplace di plugin per Claude Code.
 
 | Plugin | Contenuto |
 |---|---|
-| `matteo-core` | Contratto di lavoro e attivazione di `coding-rules` e `checks.cmd` del repo dopo ogni modifica (hook), `coding-rules` con `sync` delle regole di review nel repo e blocco di `code-review` su copia non aggiornata, `activity-log` |
+| `matteo-core` | Contratto di lavoro e attivazione di `coding-rules` e `checks.cmd` del repo dopo ogni modifica (hook), `coding-rules` con `sync` delle regole di review nel repo e blocco della `code-review` di Claude Code (sempre) e di `mattpocock-skills:code-review` su copia non aggiornata, `activity-log` |
 | `matteo-siemens` | `tia-portal-scl-blocks` |
 | `matteo-beckhoff` | `twincat-st` |
 | `matteo-omron` | `omron-sysmac` |
@@ -26,10 +26,12 @@ Il flusso di lavoro è quello di mattpocock-skills: `/to-spec` → `/to-tickets`
 | Dopo ogni modifica | `checks.js` (`PostToolUse`) | lancia `checks.cmd --file <file>` del repo, se esiste; un errore torna all'LLM |
 | Prima di `mattpocock-skills:code-review` (tool Skill o comando `/`); quella di Claude Code è sempre bloccata | `coding-rules.js` (`PreToolUse` Skill, `UserPromptSubmit`) | `sync --check`: copia non `aggiornata` → review bloccata con motivo e azione; copia `aggiornata` → inserisce i percorsi dei file di progettazione da passare al sotto-agente Standards |
 
+Limite noto: le skill di mattpocock installate con `npx skills`, senza plugin, hanno il nome `code-review` senza prefisso, quindi l'hook blocca anche quella. Installa il plugin `mattpocock-skills`.
+
 `sync` (skill `coding-rules`) copia nel repo di lavoro solo le regole di review:
 
 - `review.md` → `CODING_STANDARDS.md`;
 - `review-<linguaggio>.md` → `docs/standards/<linguaggio>.md`;
 - nel blocco di `CODING_STANDARDS.md` l'elenco dei file di progettazione, come nomi logici `plugin:skill/file`.
 
-La progettazione non si copia: il sotto-agente Standards di `code-review` la legge dai percorsi che l'hook ricava dai nomi logici. La mappa completa dei controlli e la procedura per aggiungere un linguaggio stanno in `plugins/matteo-core/skills/coding-rules/SKILL.md`.
+La progettazione non si copia: il sotto-agente Standards di `mattpocock-skills:code-review` la legge dai percorsi che l'hook ricava dai nomi logici. La mappa completa dei controlli e la procedura per aggiungere un linguaggio stanno in `plugins/matteo-core/skills/coding-rules/SKILL.md`.

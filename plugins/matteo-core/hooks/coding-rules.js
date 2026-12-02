@@ -3,10 +3,11 @@
 // PreToolUse (Edit/Write): alla prima modifica di un file di codice nella sessione inserisce
 // progettazione.md e il file di progettazione del linguaggio, se coding-rules non è già caricata;
 // alla prima modifica in un repo riporta in una riga l'esito di `sync --check`.
-// PreToolUse (Skill) e UserPromptSubmit (comando `/` di Matteo): code-review di Claude Code sempre bloccata
-// (si usa mattpocock-skills:code-review, che ha il sotto-agente Standards); quella bloccata se la copia
-// delle regole nel repo non è aggiornata; se è aggiornata inserisce i percorsi dei file di progettazione
-// elencati in CODING_STANDARDS.md, da passare al sotto-agente Standards.
+// PreToolUse (Skill) e UserPromptSubmit (comando `/` di Matteo):
+// - `code-review` senza prefisso (quella di Claude Code) è sempre bloccata: si usa mattpocock-skills:code-review,
+//   che ha il sotto-agente Standards;
+// - le altre code-review sono bloccate se la copia delle regole nel repo non è aggiornata; se è aggiornata
+//   l'hook inserisce i percorsi dei file di progettazione elencati in CODING_STANDARDS.md.
 const fs = require('fs'), os = require('os'), path = require('path');
 const { spawnSync } = require('child_process');
 
@@ -156,9 +157,9 @@ function block(ev, reason) {
 // Prima di code-review: quella di Claude Code o copia non aggiornata -> blocco con motivo e azione.
 function codeReview(ev, name) {
   if (!/(^|:)code-review$/.test(String(name || ''))) return;
+  if (name === 'code-review') return block(ev, 'code-review di Claude Code bloccata: usa `mattpocock-skills:code-review`.');
   const repo = gitRoot(ev.cwd || process.cwd());
   if (!repo) return;
-  if (name === 'code-review') return block(ev, 'code-review di Claude Code bloccata: usa `mattpocock-skills:code-review`.');
   const r = syncCheck(repo);
   if (r.code === 0) {
     const files = designPaths(repo);
