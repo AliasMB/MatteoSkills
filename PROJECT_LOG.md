@@ -170,7 +170,7 @@ Da verificare:
 ## 2026-12-01 — regola 8 di matteo-habits (Claude Code)
 
 Fatto:
-- Regola 8 riscritta, testo approvato da Matteo: la correzione va al livello più basso che ferma l'errore; criteri efficacia, efficienza, ordine; il come si ricava da ciò che esiste già a quel livello. Senza elenco di livelli né riferimenti a file (scelta di Matteo). `coding-rules` e copia Codex invariati. `matteo-core` 1.10.4.
+- Regola 8 riscritta, testo approvato da Matteo: la correzione va al livello più basso che ferma l'errore; criteri efficacia, efficienza, ordine; il come si ricava da ciò che esiste già a quel livello. Senza elenco di livelli né riferimenti a file (scelta di Matteo). `coding-rules` e copia Codex invariati. `matteo-core` 1.10.5.
 - Branch `feat/regola8-livello-correzione`, non pushato.
 
 Da verificare:
