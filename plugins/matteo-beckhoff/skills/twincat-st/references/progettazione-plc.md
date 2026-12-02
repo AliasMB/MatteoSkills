@@ -78,9 +78,11 @@ Proponi il pattern a Matteo con il caso (a), (b) o (c). Usalo solo dopo il suo s
 
 ## `__NEW` e factory
 
+Una factory è un blocco la cui responsabilità è creare e restituire istanze concrete dietro un'interfaccia o un tipo base, separando la scelta del tipo concreto da chi lo usa. Quando creiamo una factory mettiamo il suffisso `Factory` nel nome dell'FB (es. `FB_AxisFactory`); per riconoscere una factory cerca il suffisso `Factory` (oppure, su codice non nostro, il ruolo sopra).
+
 `__NEW` si usa solo dentro una factory approvata da Matteo, con tutte queste condizioni:
 
-- alloca solo in `FB_init` o al primo ciclo, mai nella parte ciclica;
+- alloca solo in `FB_init`, mai in altri metodi né nella parte ciclica;
 - controlla il risultato `<> 0` subito dopo e, se è 0, espone l'errore;
 - libera con `__DELETE` in `FB_exit`;
 - il layout di un tipo creato con `__NEW` cambia solo con un download: l'online change non è possibile.
@@ -94,14 +96,12 @@ Prima scelta: interfaccia più composizione.
 - Fino a 2 livelli: libero.
 - 3° livello: solo con un caso (a), (b) o (c).
 - Dal 4° livello: vietato.
-- Si conta dalla prima base, anche se sta in una libreria esterna.
+- Si conta dalla prima base, anche se sta in una libreria esterna. Una base di libreria esterna conta come 1 livello (non si conta la sua gerarchia interna).
 
-Un livello non conta nel limite se valgono tutte:
+Non contano nel limite:
 
-1. il FB è dichiarato `ABSTRACT`;
-2. almeno 2 FB concreti, già nel codice, lo estendono direttamente;
-3. è l'unico livello escluso nella catena (massimo reale: 4 livelli);
-4. lo proponi a Matteo e lo crei solo dopo il suo sì.
+- ogni FB `ABSTRACT`, anche più di uno nella catena e con qualsiasi numero di figli; un FB `ABSTRACT` nuovo si propone a Matteo e si crea solo dopo il suo sì;
+- `__System.IQueryInterface`.
 
 ## Interfacce
 

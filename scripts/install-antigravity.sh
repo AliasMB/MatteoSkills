@@ -11,7 +11,10 @@ const path = require("path");
 
 const pluginsDir = process.argv[1];
 const configPath = process.argv[2];
-const norm = p => p.replace(/[\\/]+/g, "/").replace(/\/+$/, "");
+const norm = p => {
+  const s = p.replace(/[\\/]+/g, "/").replace(/\/+$/, "");
+  return process.platform === "win32" ? s.toLowerCase() : s;
+};
 
 fs.mkdirSync(path.dirname(configPath), { recursive: true });
 let cfg = {};

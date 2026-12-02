@@ -29,4 +29,5 @@ Questi casi non sono smell in ST. Valgono solo per TwinCAT.
 - `VAR_OUTPUT` nuovo non in fondo al blocco.
 - Assegnazione dentro un'espressione. È ammessa `A := B := 0`.
 - `JMP`: usa `RETURN`.
+- FB asincrono (dura più cicli: ADS, motion, file, es. `PLC_Stop`) senza una di queste quattro cose: istanza permanente chiamata ogni ciclo (non locale in un metodo); errore gestito; nuovo fronte per ritentare; effetto accettabile se parte a macchina in marcia.
 - FB derivato, o che implementa un'interfaccia, che al posto della base cambia il comportamento per il chiamante.

@@ -25,11 +25,17 @@ let errors = 0;
 for (const entry of fs.readdirSync(pluginsDir, { withFileTypes: true })) {
   if (!entry.isDirectory()) continue;
   const srcPath = path.join(pluginsDir, entry.name, '.claude-plugin', 'plugin.json');
-  if (!fs.existsSync(srcPath)) continue;
-
-  const expected = projectManifest(JSON.parse(fs.readFileSync(srcPath, 'utf8')));
   const agyDir = path.join(pluginsDir, entry.name, '.antigravity-plugin');
   const agyPath = path.join(agyDir, 'plugin.json');
+  if (!fs.existsSync(srcPath)) {
+    if (fs.existsSync(agyPath)) {
+      process.stderr.write(`sync-manifests: orfano ${agyPath} senza ${srcPath}\n`);
+      errors++;
+    }
+    continue;
+  }
+
+  const expected = projectManifest(JSON.parse(fs.readFileSync(srcPath, 'utf8')));
 
   if (check) {
     if (!fs.existsSync(agyPath)) {

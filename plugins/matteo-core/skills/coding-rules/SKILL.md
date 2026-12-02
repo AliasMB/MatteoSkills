@@ -21,7 +21,7 @@ Carica solo l'anello del passo in corso.
 | 0, 1 | Progettazione | `progettazione.md` di questa skill + file di progettazione del linguaggio (`twincat-st` → `progettazione-plc.md`); test pensati prima con `/mattpocock-skills:tdd` (seam concordati con Matteo) | hook di `matteo-core` alla prima modifica di un file di codice |
 | 2 | Dopo ogni modifica e a ogni commit | linter del repo (`checks.cmd`), comandi nella skill del linguaggio | hook `PostToolUse`, hook git `pre-commit`, CI al push |
 | 3 | Test | test del linguaggio (TwinCAT: TF1140 per categoria), `/mattpocock-skills:tdd` | skill del linguaggio |
-| 4 | Fine task | `CODING_STANDARDS.md` + `docs/standards/<linguaggio>.md` nel repo, `code-review` poi `ponytail-review` (in conflitto vincono gli standard) | fine del task |
+| 4 | Fine task | `CODING_STANDARDS.md` + `docs/standards/<linguaggio>.md` nel repo, `mattpocock-skills:code-review` (nome completo: l'hook blocca quella di Claude Code) poi `ponytail-review` (in conflitto vincono gli standard). Dopo ogni correzione al codice rifai la review | fine del task |
 | 5 | Dopo la review | Matteo, solo modifiche rischiose | resoconto della review |
 | Retro | Chiusura | `/mattpocock-skills:retro` + riga di miglioramento continuo in matteo-habits | Matteo; l'LLM la propone |
 
@@ -37,11 +37,11 @@ I file di regole sono in `references/` (nella cartella di questa skill): `proget
 | `mancante`, `vecchia` | 3, 4 | lancia `sync`, mostra il diff a Matteo, commit solo con il suo ok |
 | `modificata a mano`, `senza marcatori` | 5, 6 | non sovrascrivere: mostra il file a Matteo e proponi dove spostare il contenuto |
 
-I linguaggi vengono dalle estensioni (tabella in `scripts/languages.json` nella cartella di questa skill, condivisa con gli hook). Per correggerli scrivi fuori dal blocco di `CODING_STANDARDS.md` una riga `coding-rules linguaggi: twincat-st, scl`. Un linguaggio senza file di review dà `RIFERIMENTO MANCANTE`: `code-review` parte lo stesso. Proponi a Matteo di aggiungere il linguaggio e, dopo il suo sì, segui la procedura sotto.
+I linguaggi vengono dalle estensioni (tabella in `scripts/languages.json` nella cartella di questa skill, condivisa con gli hook). Per correggerli scrivi fuori dal blocco di `CODING_STANDARDS.md` una riga `coding-rules linguaggi: twincat-st, scl`. Un linguaggio senza file di review dà `RIFERIMENTO MANCANTE`: `mattpocock-skills:code-review` parte lo stesso. Proponi a Matteo di aggiungere il linguaggio e, dopo il suo sì, segui la procedura sotto.
 
 Nel blocco di `CODING_STANDARDS.md` `sync` scrive anche la sezione "Regole di progettazione da verificare": `matteo-core:coding-rules/progettazione.md` e il file `design` di ogni linguaggio del repo (es. `matteo-beckhoff:twincat-st/progettazione-plc.md`), come nomi logici `plugin:skill/file`, mai percorsi. Un cambio dell'elenco rende la copia `vecchia`. Chi legge il file senza i plugin di Matteo vede solo i nomi.
 
-Gli hook di `matteo-core` lanciano `sync --check` alla prima modifica di codice in un repo e prima di `code-review` (tool Skill o comando `/`): copia non `aggiornata` → `code-review` bloccata con motivo e azione. Copia `aggiornata` → l'hook risolve i nomi dell'elenco in percorsi assoluti (repo dei plugin, poi cache con la versione più alta) e li inserisce nel contesto. Passa questi percorsi al sotto-agente Standards di `code-review` insieme ai file degli standard del repo: il sotto-agente li legge da solo, non ricopiarne il testo. Nome non risolto → `RIFERIMENTO MANCANTE: <nome> (cercato da hook coding-rules di matteo-core)`.
+Gli hook di `matteo-core` lanciano `sync --check` alla prima modifica di codice in un repo e prima di `mattpocock-skills:code-review` (tool Skill o comando `/`): copia non `aggiornata` → `mattpocock-skills:code-review` bloccata con motivo e azione. Copia `aggiornata` → l'hook risolve i nomi dell'elenco in percorsi assoluti (repo dei plugin, poi cache con la versione più alta) e li inserisce nel contesto. Passa questi percorsi al sotto-agente Standards di `mattpocock-skills:code-review` insieme ai file degli standard del repo: il sotto-agente li legge da solo, non ricopiarne il testo. Nome non risolto → `RIFERIMENTO MANCANTE: <nome> (cercato da hook coding-rules di matteo-core)`.
 
 ## Aggiungere un linguaggio
 

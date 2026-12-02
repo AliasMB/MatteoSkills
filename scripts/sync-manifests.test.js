@@ -65,3 +65,18 @@ test('--check fallisce se version o description divergono o ci sono campi extra'
   fs.writeFileSync(agyPath, JSON.stringify({ name: 'p-one', version: '1.0.0', description: 'D', extra: 1 }));
   assert.strictEqual(run(root, '--check').status, 1);
 });
+
+test('fallisce se esiste .antigravity-plugin/plugin.json orfano senza .claude-plugin/plugin.json', () => {
+  const root = mkRepo({});
+  const orphanDir = path.join(root, 'plugins', 'orphan', '.antigravity-plugin');
+  fs.mkdirSync(orphanDir, { recursive: true });
+  fs.writeFileSync(path.join(orphanDir, 'plugin.json'), JSON.stringify({ name: 'orphan', version: '1.0.0' }));
+
+  const c = run(root, '--check');
+  assert.strictEqual(c.status, 1);
+  assert.match(c.stderr, /orphan/);
+
+  const w = run(root);
+  assert.strictEqual(w.status, 1);
+  assert.match(w.stderr, /orphan/);
+});

@@ -30,7 +30,7 @@ def read(path):
     return raw.replace('\r\n', '\n'), '\r\n' if '\r\n' in raw else '\n'
 
 
-MANIFESTS = (Path('plugin.json'), Path('.antigravity-plugin/plugin.json'), Path('.claude-plugin/plugin.json'))
+MANIFESTS = (Path('.claude-plugin/plugin.json'), Path('.antigravity-plugin/plugin.json'), Path('plugin.json'))
 
 
 def version_of(root):

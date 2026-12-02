@@ -2,6 +2,32 @@
 
 Diario del lavoro sulla repo `AliasMB/MatteoSkills`. Fino al 2026-12-01 il lavoro era tracciato solo nelle issue GitHub e nei commit.
 
+## 2026-12-02 — issue #22, verifiche reali e chiusura punti 2-8 (Antigravity)
+
+Fatto:
+- Merge da `origin/main` (`b87be41`): integrati `#23`, `#24`, `takumi-repo#8` e blocco di `code-review` built-in su Claude Code (`!agy && name === 'code-review'`, mantenendo attivo `/code-review` su Antigravity). `matteo-beckhoff` `1.11.1`, `matteo-core` `1.11.4`.
+- Punti 1–3 verificati in sessione e su `agy-customizations/docs/hooks.md`: `<SKILL_DIR>` risolvibile dai percorsi in `<skills>`, `cwd` processo hook = `plugins/matteo-core`, schema misto di `hooks.json` conforme.
+- Punti 4–5 verificati dal vivo su Antigravity: `toolCall.name` = `edit_file` / `write_file`, `toolCall.args.Path`. Accertato che `PreToolUse` (`decision: "allow"`, `reason`) e `PostToolUse` (`exit 2` + `stderr`) non consegnano il testo all'LLM: introdotta coda per `conversationId` (`matteo-agy-queue-<id>.json` in `os.tmpdir()`) drenata da `PreInvocation` (`injectSteps`), controllo `/code-review` limitato a `invocationNum === 0`, `catch` di `coding-rules.js` con `{"decision":"allow"}` su `PreToolUse` e `{}` altrove. Provato dal vivo con `checks.cmd` in errore: `<SYSTEM_MESSAGE>` consegnato all'LLM al passo successivo.
+- Punti 6–8: `sync.py` legge `.claude-plugin/plugin.json` prima di `.antigravity-plugin/plugin.json`; `install-antigravity.sh` normalizza case-insensitive su `win32`; `sync-manifests.js` segnala manifest `.antigravity-plugin/plugin.json` orfani.
+
+## 2026-12-02 — issue #22, review del branch Antigravity (Claude Code)
+
+Fatto:
+- Review di `565fc1e`, `df613ee`, `cd5f350`. Corretto il punto 1 in `64afcb1`: script delle skill con `<SKILL_DIR>/scripts/...` (in Claude Code `scripts/x.py` relativo non si trova). matteo-core 1.11.3, matteo-omron 1.2.1.
+
+Da verificare (sessione Antigravity, passi nel commento https://github.com/AliasMB/MatteoSkills/issues/22#issuecomment-7338246280):
+- cwd degli hook e schema di `hooks.json` (voci piatte e annidate insieme).
+- Nomi reali del tool di scrittura e dell'argomento con il percorso (`edit_file|write_file`, `Path` non verificati).
+- Formato JSON sui percorsi di errore di `checks.js` e `coding-rules.js`.
+- `<SKILL_DIR>` risolto dal modello su Antigravity.
+
+## 2026-12-02 — retro su takumi-repo #10 e allarmi (Claude Code)
+
+- `hooks/coding-rules.js`: la `code-review` di Claude Code è sempre bloccata, si usa `mattpocock-skills:code-review`. `coding-rules` e `README.md` allineati; dopo ogni correzione al codice si rifà la review. `matteo-core` 1.11.0.
+- `review-plc.md`: quattro verifiche sugli FB asincroni. `build-and-test.md`: fermo o allarme "letto nel sorgente" finché non provato. `matteo-beckhoff` 1.11.0.
+- Review `mattpocock-skills:code-review`: blocco anche fuori da un repo git, nome completo ovunque, limite `npx skills` in `README.md`; `matteo-core` 1.11.1.
+- Test hook 34/34, sync 17/17, validate verde. Da fare: installare i plugin e `sync` nei repo.
+
 ## 2026-12-01 — retro sul lavoro di #11–#20 (Claude Code)
 
 Fatto (non committato, aspetta l'ok di Matteo):
@@ -167,13 +193,11 @@ Sessione con `matteo-core` 1.10.0 installato, uguale alla repo. Tutti i passi de
 Da verificare:
 - Questa repo ha codice javascript senza `review-javascript.md` → `RIFERIMENTO MANCANTE` a ogni review.
 
-## 2026-12-02 — issue #22, review del branch Antigravity (Claude Code)
+## 2026-12-01 — regola 8 di matteo-habits (Claude Code)
 
 Fatto:
-- Review di `565fc1e`, `df613ee`, `cd5f350`. Corretto il punto 1 in `64afcb1`: script delle skill con `<SKILL_DIR>/scripts/...` (in Claude Code `scripts/x.py` relativo non si trova). matteo-core 1.11.3, matteo-omron 1.2.1.
+- Regola 8 riscritta, testo approvato da Matteo: la correzione va al livello più basso che ferma l'errore; criteri efficacia, efficienza, ordine; il come si ricava da ciò che esiste già a quel livello. Senza elenco di livelli né riferimenti a file (scelta di Matteo). `coding-rules` e copia Codex invariati. `matteo-core` 1.10.5.
+- Branch `feat/regola8-livello-correzione`, non pushato.
 
-Da verificare (sessione Antigravity, passi nel commento https://github.com/AliasMB/MatteoSkills/issues/22#issuecomment-7338246280):
-- cwd degli hook e schema di `hooks.json` (voci piatte e annidate insieme).
-- Nomi reali del tool di scrittura e dell'argomento con il percorso (`edit_file|write_file`, `Path` non verificati).
-- Formato JSON sui percorsi di errore di `checks.js` e `coding-rules.js`.
-- `<SKILL_DIR>` risolto dal modello su Antigravity.
+Da verificare:
+- Testo non provato con sotto-agenti.

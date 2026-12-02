@@ -234,7 +234,7 @@ test('code-review in cache senza matteo-beckhoff -> RIFERIMENTO MANCANTE per il 
   const repo = gitRepo();
   execFileSync('python', [path.join(scripts, 'sync.py'), repo]);
   const out = JSON.parse(execFileSync('node', [script], { encoding: 'utf8', input: JSON.stringify({
-    hook_event_name: 'PreToolUse', session_id: 'c', tool_name: 'Skill', tool_input: { skill: 'code-review' }, cwd: repo }) }));
+    hook_event_name: 'PreToolUse', session_id: 'c', tool_name: 'Skill', tool_input: { skill: 'mattpocock-skills:code-review' }, cwd: repo }) }));
   const ctx = out.hookSpecificOutput.additionalContext;
   assert.ok(ctx.includes(`- ${path.join(core, 'skills', 'coding-rules', 'references', 'progettazione.md')}`), ctx);
   assert.match(ctx, /- RIFERIMENTO MANCANTE: matteo-beckhoff:twincat-st\/progettazione-plc\.md \(cercato da hook coding-rules di matteo-core\)/);
@@ -251,7 +251,7 @@ test('code-review scritto da Matteo con / -> il controllo scatta e blocca', () =
   assert.strictEqual(out.decision, 'block');
   assert.match(out.reason, /CODING_STANDARDS\.md: mancante/);
   syncWrite(repo);
-  assert.strictEqual(prompt(repo, '/code-review').decision, undefined);
+  assert.strictEqual(prompt(repo, '/mattpocock-skills:code-review').decision, undefined);
 });
 
 test('prompt normale -> niente', () => {
@@ -262,13 +262,28 @@ test('prompt normale -> niente', () => {
 test('code-review con CODING_STANDARDS.md senza marcatori -> deny, non sovrascrivere', () => {
   const repo = gitRepo();
   fs.writeFileSync(path.join(repo, 'CODING_STANDARDS.md'), '# scritto a mano\n');
-  const out = skill(repo, 'code-review').hookSpecificOutput;
+  const out = skill(repo, 'mattpocock-skills:code-review').hookSpecificOutput;
   assert.strictEqual(out.permissionDecision, 'deny');
   assert.match(out.permissionDecisionReason, /senza marcatori.*Non sovrascrivere/);
 });
 
-test('code-review fuori da un repo git -> niente', () => {
-  assert.strictEqual(skill(mkdir(), 'code-review'), null);
+test('code-review di Claude Code -> bloccata anche con copia aggiornata, indica mattpocock-skills', () => {
+  const repo = gitRepo();
+  syncWrite(repo);
+  const out = skill(repo, 'code-review').hookSpecificOutput;
+  assert.strictEqual(out.permissionDecision, 'deny');
+  assert.match(out.permissionDecisionReason, /mattpocock-skills:code-review/);
+  const p = prompt(repo, '/code-review high');
+  assert.strictEqual(p.decision, 'block');
+  assert.match(p.reason, /mattpocock-skills:code-review/);
+});
+
+test('code-review di Claude Code fuori da un repo git -> bloccata', () => {
+  assert.strictEqual(skill(mkdir(), 'code-review').hookSpecificOutput.permissionDecision, 'deny');
+});
+
+test('mattpocock code-review fuori da un repo git -> niente', () => {
+  assert.strictEqual(skill(mkdir(), 'mattpocock-skills:code-review'), null);
 });
 
 test('SessionStart rileva TwinCAT oltre 4 livelli e da .tsproj', () => {
@@ -292,11 +307,12 @@ function agyEdit(file, conversationId = 'agy-1', workspace = path.dirname(file),
   });
 }
 
-const agyPrompt = (workspace, text) => hook({
+const agyPrompt = (workspace, text, invocationNum = 0, conversationId = 'agy-r') => hook({
   hookEventName: 'PreInvocation',
-  conversationId: 'agy-r',
+  conversationId,
   workspacePaths: [workspace],
   lastUserInput: text,
+  invocationNum,
 });
 
 test('Antigravity SessionStart: cartella con codice TwinCAT -> injectSteps systemMessage', () => {
@@ -316,28 +332,62 @@ test('Antigravity SessionStart: cartella senza codice -> {}', () => {
   assert.deepStrictEqual(hook({ hookEventName: 'SessionStart', conversationId: 'a1', workspacePaths: [ws] }), {});
 });
 
-test('Antigravity PreToolUse: prima modifica in repo git -> allow + reason con progettazione e sync --check', () => {
+test('Antigravity PreToolUse: prima modifica in repo git -> allow e consegna via PreInvocation', () => {
   const repo = gitRepo();
   const out = agyEdit(path.join(repo, 'PLC', 'FB_Motor.TcPOU'), 'agy-first', repo);
-  assert.strictEqual(out.decision, 'allow');
-  assert.match(out.reason, /^# Progettazione$/m);
-  assert.match(out.reason, /# Progettazione PLC/);
-  assert.match(out.reason, /CODING_STANDARDS\.md: mancante/);
+  assert.deepStrictEqual(out, { decision: 'allow' });
+  const inv = agyPrompt(repo, '', 1, 'agy-first');
+  const msg = inv.injectSteps[0].systemMessage.systemMessage;
+  assert.match(msg, /^# Progettazione$/m);
+  assert.match(msg, /# Progettazione PLC/);
+  assert.match(msg, /CODING_STANDARDS\.md: mancante/);
+  assert.deepStrictEqual(agyPrompt(repo, '', 2, 'agy-first'), {});
 });
 
-test('Antigravity PreToolUse: seconda modifica nella stessa conversazione -> allow senza reason', () => {
+test('Antigravity PreToolUse: seconda modifica nella stessa conversazione -> allow e niente in coda', () => {
   const repo = gitRepo();
   agyEdit(path.join(repo, 'PLC', 'FB_Motor.TcPOU'), 'agy-second', repo);
+  agyPrompt(repo, '', 1, 'agy-second');
   const out = agyEdit(path.join(repo, 'PLC', 'FB_Valve.TcPOU'), 'agy-second', repo, 'write_file');
   assert.deepStrictEqual(out, { decision: 'allow' });
+  assert.deepStrictEqual(agyPrompt(repo, '', 2, 'agy-second'), {});
 });
 
-test('Antigravity PreToolUse: file .md -> allow senza reason e non consuma la prima volta', () => {
+test('Antigravity PreToolUse: file .md -> allow senza coda e non consuma la prima volta', () => {
   const outMd = agyEdit('C:/repo/README.md', 'agy-md', 'C:/repo');
   assert.deepStrictEqual(outMd, { decision: 'allow' });
+  assert.deepStrictEqual(agyPrompt('C:/repo', '', 1, 'agy-md'), {});
   const outPy = agyEdit('C:/repo/main.py', 'agy-md', 'C:/repo');
-  assert.strictEqual(outPy.decision, 'allow');
-  assert.match(outPy.reason, /^# Progettazione$/m);
+  assert.deepStrictEqual(outPy, { decision: 'allow' });
+  const msg = agyPrompt('C:/repo', '', 2, 'agy-md').injectSteps[0].systemMessage.systemMessage;
+  assert.match(msg, /^# Progettazione$/m);
+});
+
+test('Antigravity PreInvocation: drena messaggi accodati da checks.js una sola volta', () => {
+  const repo = gitRepo();
+  fs.writeFileSync(path.join(tmp(), 'matteo-agy-queue-agy-chk.json'), JSON.stringify(['checks.cmd fallito su FB_Motor.TcPOU']));
+  const first = agyPrompt(repo, 'continua', 1, 'agy-chk');
+  assert.strictEqual(first.injectSteps[0].systemMessage.systemMessage, 'checks.cmd fallito su FB_Motor.TcPOU');
+  assert.deepStrictEqual(agyPrompt(repo, 'continua', 2, 'agy-chk'), {});
+});
+
+test('Antigravity PreInvocation: invocationNum > 0 su /code-review non rilancia sync --check', () => {
+  const repo = gitRepo();
+  assert.deepStrictEqual(agyPrompt(repo, '/code-review', 1, 'agy-inv1'), {});
+});
+
+test('Antigravity catch: su errore interno emette allow su PreToolUse e {} altrove', () => {
+  fs.mkdirSync(path.join(tmp(), 'matteo-coding-rules-agy-err.json'));
+  const pre = agyEdit('C:/repo/main.py', 'agy-err', 'C:/repo');
+  assert.deepStrictEqual(pre, { decision: 'allow' });
+  const inv = hook({
+    hookEventName: 'PreInvocation',
+    conversationId: 'agy-err',
+    workspacePaths: [123],
+    lastUserInput: '/code-review',
+    invocationNum: 0,
+  });
+  assert.deepStrictEqual(inv, {});
 });
 
 test('Antigravity PreInvocation: /code-review con copia mancante -> errorMessage + terminate', () => {
@@ -347,7 +397,21 @@ test('Antigravity PreInvocation: /code-review con copia mancante -> errorMessage
   assert.match(out.injectSteps[0].errorMessage.userMessage, /CODING_STANDARDS\.md: mancante/);
 });
 
-test('Antigravity PreInvocation: /code-review con copia aggiornata -> injectSteps con percorsi assoluti', () => {
+test('Antigravity PreInvocation: /code-review senza prefisso con copia aggiornata -> procede e passa i percorsi', () => {
+  const repo = gitRepo();
+  syncWrite(repo);
+  const out = agyPrompt(repo, '/code-review HEAD~1');
+  assert.strictEqual(out.terminationBehavior, undefined);
+  const msg = out.injectSteps[0].systemMessage.systemMessage;
+  assert.match(msg, /sotto-agente Standards/);
+  const files = msg.split('\n').filter(l => l.startsWith('- ')).map(l => l.slice(2));
+  assert.deepStrictEqual(files, [
+    path.join(CORE, 'skills', 'coding-rules', 'references', 'progettazione.md'),
+    path.join(BECKHOFF, 'skills', 'twincat-st', 'references', 'progettazione-plc.md'),
+  ]);
+});
+
+test('Antigravity PreInvocation: /mattpocock-skills:code-review con copia aggiornata -> injectSteps con percorsi assoluti', () => {
   const repo = gitRepo();
   syncWrite(repo);
   const out = agyPrompt(repo, '/mattpocock-skills:code-review HEAD~1');

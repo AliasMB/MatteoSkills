@@ -77,6 +77,9 @@ test('evento senza file_path o JSON rotto -> uscita 0', () => {
   assert.strictEqual(spawnSync('node', [SCRIPT], { input: 'non json' }).status, 0);
 });
 
+let tmpDir;
+test.beforeEach(() => { tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'chk-env-')); });
+
 function runAgy(file, tool = 'edit_file', workspace = file ? path.dirname(file) : os.tmpdir(), extra = {}) {
   return spawnSync('node', [SCRIPT], {
     input: JSON.stringify({
@@ -87,15 +90,20 @@ function runAgy(file, tool = 'edit_file', workspace = file ? path.dirname(file) 
       ...extra,
     }),
     encoding: 'utf8',
+    env: { ...process.env, TMPDIR: tmpDir, TEMP: tmpDir, TMP: tmpDir },
   });
 }
 
-test('Antigravity: checks.cmd che fallisce -> uscita 2, output su stderr', { skip }, () => {
+test('Antigravity: checks.cmd che fallisce -> uscita 0, stdout {}, accodato per PreInvocation', { skip }, () => {
   const { file } = repo('@echo off\r\necho VIOLAZIONE %2\r\nexit /b 1\r\n');
   const r = runAgy(file);
-  assert.strictEqual(r.status, 2);
-  assert.match(r.stderr, /VIOLAZIONE/);
-  assert.match(r.stderr, /main\.js/);
+  assert.strictEqual(r.status, 0);
+  assert.strictEqual(r.stdout, '{}');
+  assert.strictEqual(r.stderr, '');
+  const queued = JSON.parse(fs.readFileSync(path.join(tmpDir, 'matteo-agy-queue-c1.json'), 'utf8'));
+  assert.strictEqual(queued.length, 1);
+  assert.match(queued[0], /VIOLAZIONE/);
+  assert.match(queued[0], /main\.js/);
 });
 
 test('Antigravity: checks.cmd che passa (write_file) -> uscita 0, stdout {}', { skip }, () => {
@@ -104,6 +112,7 @@ test('Antigravity: checks.cmd che passa (write_file) -> uscita 0, stdout {}', { 
   assert.strictEqual(r.status, 0);
   assert.strictEqual(r.stdout, '{}');
   assert.strictEqual(r.stderr, '');
+  assert.ok(!fs.existsSync(path.join(tmpDir, 'matteo-agy-queue-c1.json')));
 });
 
 test('Antigravity: repo senza checks.cmd o file fuori da git o Path mancante -> uscita 0, stdout {}', { skip }, () => {
@@ -133,7 +142,10 @@ test('Antigravity: repo senza checks.cmd o file fuori da git o Path mancante -> 
 test('Antigravity: Path relativo risolto tramite workspacePaths[0]', { skip }, () => {
   const { root } = repo('@echo off\r\necho VIOLAZIONE %2\r\nexit /b 1\r\n');
   const r = runAgy(path.join('src', 'main.js'), 'edit_file', root);
-  assert.strictEqual(r.status, 2);
-  assert.match(r.stderr, /VIOLAZIONE/);
-  assert.match(r.stderr, /main\.js/);
+  assert.strictEqual(r.status, 0);
+  assert.strictEqual(r.stdout, '{}');
+  const queued = JSON.parse(fs.readFileSync(path.join(tmpDir, 'matteo-agy-queue-c1.json'), 'utf8'));
+  assert.strictEqual(queued.length, 1);
+  assert.match(queued[0], /VIOLAZIONE/);
+  assert.match(queued[0], /main\.js/);
 });

@@ -22,7 +22,6 @@ Prima di scrivere un elemento nuovo, cerca nel repo e nelle librerie usate dal p
 
 - Commento sulla dichiarazione (variabile, metodo, proprietà, FB, classe, tipo, ogni elemento che l'IDE mostra come tooltip): ammesso, non obbligatorio.
 - Nel corpo del codice: solo un commento che inizia con `!`, per una relazione o un funzionamento che il codice non mostra subito.
-- Mai un commento che giustifica un ripiego. Un ripiego si segnala a Matteo nella risposta, non nel codice.
 
 ## Nomi dal glossario
 
