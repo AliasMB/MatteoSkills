@@ -149,3 +149,9 @@ test('Antigravity: Path relativo risolto tramite workspacePaths[0]', { skip }, (
   assert.match(queued[0], /VIOLAZIONE/);
   assert.match(queued[0], /main\.js/);
 });
+
+test('Antigravity: errore runtime imprevisto -> uscita 0, stdout {}', () => {
+  const r = runAgy(path.join('src', 'main.js'), 'edit_file', 123);
+  assert.strictEqual(r.status, 0);
+  assert.strictEqual(r.stdout, '{}');
+});

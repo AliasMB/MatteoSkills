@@ -1,16 +1,17 @@
 #!/bin/sh
 set -eu
 
-REPO_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+REPO_ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && (pwd -W 2>/dev/null || pwd))
 PLUGINS_DIR="$REPO_ROOT/plugins"
-CONFIG_PATH=${1:-"$HOME/.gemini/config/plugins.json"}
+CONFIG_PATH=${1:-}
 
 node -e '
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 
-const pluginsDir = process.argv[1];
-const configPath = process.argv[2];
+const pluginsDir = process.platform === "win32" ? path.normalize(process.argv[1]) : process.argv[1];
+const configPath = process.argv[2] || path.join(os.homedir(), ".gemini", "config", "plugins.json");
 const norm = p => {
   const s = p.replace(/[\\/]+/g, "/").replace(/\/+$/, "");
   return process.platform === "win32" ? s.toLowerCase() : s;

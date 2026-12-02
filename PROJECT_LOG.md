@@ -9,6 +9,7 @@ Fatto:
 - Punti 1–3 verificati in sessione e su `agy-customizations/docs/hooks.md`: `<SKILL_DIR>` risolvibile dai percorsi in `<skills>`, `cwd` processo hook = `plugins/matteo-core`, schema misto di `hooks.json` conforme.
 - Punti 4–5 verificati dal vivo su Antigravity: `toolCall.name` = `edit_file` / `write_file`, `toolCall.args.Path`. Accertato che `PreToolUse` (`decision: "allow"`, `reason`) e `PostToolUse` (`exit 2` + `stderr`) non consegnano il testo all'LLM: introdotta coda per `conversationId` (`matteo-agy-queue-<id>.json` in `os.tmpdir()`) drenata da `PreInvocation` (`injectSteps`), controllo `/code-review` limitato a `invocationNum === 0`, `catch` di `coding-rules.js` con `{"decision":"allow"}` su `PreToolUse` e `{}` altrove. Provato dal vivo con `checks.cmd` in errore: `<SYSTEM_MESSAGE>` consegnato all'LLM al passo successivo.
 - Punti 6–8: `sync.py` legge `.claude-plugin/plugin.json` prima di `.antigravity-plugin/plugin.json`; `install-antigravity.sh` normalizza case-insensitive su `win32`; `sync-manifests.js` segnala manifest `.antigravity-plugin/plugin.json` orfani.
+- Fix da `code-review`: estratto modulo condiviso `plugins/matteo-core/hooks/agy.js` per `checks.js`/`coding-rules.js`/`inject.js`, aggiunto `try/catch` esterno in `checks.js`, fix `install-antigravity.sh` su Windows MSYS/Git Bash (`pwd -W` + `os.homedir()`), `matteo-core` `1.11.5`.
 
 ## 2026-12-02 — issue #22, review del branch Antigravity (Claude Code)
 

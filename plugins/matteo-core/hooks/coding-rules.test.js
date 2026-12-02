@@ -104,6 +104,7 @@ function cacheLayout(beckhoffVersions) {
   const core = path.join(mk, 'matteo-core', '1.5.0');
   fs.mkdirSync(path.join(core, 'hooks'), { recursive: true });
   fs.copyFileSync(SCRIPT, path.join(core, 'hooks', 'coding-rules.js'));
+  fs.copyFileSync(path.join(__dirname, 'agy.js'), path.join(core, 'hooks', 'agy.js'));
   const refs = path.join(core, 'skills', 'coding-rules', 'references');
   fs.mkdirSync(refs, { recursive: true });
   fs.writeFileSync(path.join(refs, 'progettazione.md'), '# Progettazione\n');
