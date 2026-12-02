@@ -29,7 +29,7 @@ I file di regole sono in `references/` (nella cartella di questa skill): `proget
 
 ## Copia nel repo
 
-`python scripts/sync.py <repo>` (nella cartella `scripts/` di questa skill) scrive `CODING_STANDARDS.md` (da `review.md`) e `docs/standards/<linguaggio>.md` (dal file di review del linguaggio, es. `twincat-st` → `review-plc.md`) nel Blocco generato tra `<!-- coding-rules:start -->` e `<!-- coding-rules:end -->`. Le Regole del repo fuori dal blocco non si toccano. Con `--check` non scrive niente.
+`python <SKILL_DIR>/scripts/sync.py <repo>` scrive `CODING_STANDARDS.md` (da `review.md`) e `docs/standards/<linguaggio>.md` (dal file di review del linguaggio, es. `twincat-st` → `review-plc.md`) nel Blocco generato tra `<!-- coding-rules:start -->` e `<!-- coding-rules:end -->`. Le Regole del repo fuori dal blocco non si toccano. Con `--check` non scrive niente. `<SKILL_DIR>` è la cartella di questo `SKILL.md` (in Claude Code: "Base directory for this skill"). Lancia gli script con questo percorso assoluto: la shell parte dalla cartella del progetto, non da quella della skill.
 
 | Esito | Uscita | Cosa fai |
 |---|---|---|
