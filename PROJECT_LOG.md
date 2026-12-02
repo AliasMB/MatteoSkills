@@ -166,3 +166,14 @@ Sessione con `matteo-core` 1.10.0 installato, uguale alla repo. Tutti i passi de
 
 Da verificare:
 - Questa repo ha codice javascript senza `review-javascript.md` → `RIFERIMENTO MANCANTE` a ogni review.
+
+## 2026-12-02 — issue #22, review del branch Antigravity (Claude Code)
+
+Fatto:
+- Review di `565fc1e`, `df613ee`, `cd5f350`. Corretto il punto 1 in `64afcb1`: script delle skill con `<SKILL_DIR>/scripts/...` (in Claude Code `scripts/x.py` relativo non si trova). matteo-core 1.11.3, matteo-omron 1.2.1.
+
+Da verificare (sessione Antigravity, passi nel commento https://github.com/AliasMB/MatteoSkills/issues/22#issuecomment-7338246280):
+- cwd degli hook e schema di `hooks.json` (voci piatte e annidate insieme).
+- Nomi reali del tool di scrittura e dell'argomento con il percorso (`edit_file|write_file`, `Path` non verificati).
+- Formato JSON sui percorsi di errore di `checks.js` e `coding-rules.js`.
+- `<SKILL_DIR>` risolto dal modello su Antigravity.
