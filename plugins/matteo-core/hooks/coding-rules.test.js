@@ -234,7 +234,7 @@ test('code-review in cache senza matteo-beckhoff -> RIFERIMENTO MANCANTE per il 
   const repo = gitRepo();
   execFileSync('python', [path.join(scripts, 'sync.py'), repo]);
   const out = JSON.parse(execFileSync('node', [script], { encoding: 'utf8', input: JSON.stringify({
-    hook_event_name: 'PreToolUse', session_id: 'c', tool_name: 'Skill', tool_input: { skill: 'code-review' }, cwd: repo }) }));
+    hook_event_name: 'PreToolUse', session_id: 'c', tool_name: 'Skill', tool_input: { skill: 'mattpocock-skills:code-review' }, cwd: repo }) }));
   const ctx = out.hookSpecificOutput.additionalContext;
   assert.ok(ctx.includes(`- ${path.join(core, 'skills', 'coding-rules', 'references', 'progettazione.md')}`), ctx);
   assert.match(ctx, /- RIFERIMENTO MANCANTE: matteo-beckhoff:twincat-st\/progettazione-plc\.md \(cercato da hook coding-rules di matteo-core\)/);
@@ -251,7 +251,7 @@ test('code-review scritto da Matteo con / -> il controllo scatta e blocca', () =
   assert.strictEqual(out.decision, 'block');
   assert.match(out.reason, /CODING_STANDARDS\.md: mancante/);
   syncWrite(repo);
-  assert.strictEqual(prompt(repo, '/code-review').decision, undefined);
+  assert.strictEqual(prompt(repo, '/mattpocock-skills:code-review').decision, undefined);
 });
 
 test('prompt normale -> niente', () => {
@@ -262,9 +262,20 @@ test('prompt normale -> niente', () => {
 test('code-review con CODING_STANDARDS.md senza marcatori -> deny, non sovrascrivere', () => {
   const repo = gitRepo();
   fs.writeFileSync(path.join(repo, 'CODING_STANDARDS.md'), '# scritto a mano\n');
-  const out = skill(repo, 'code-review').hookSpecificOutput;
+  const out = skill(repo, 'mattpocock-skills:code-review').hookSpecificOutput;
   assert.strictEqual(out.permissionDecision, 'deny');
   assert.match(out.permissionDecisionReason, /senza marcatori.*Non sovrascrivere/);
+});
+
+test('code-review di Claude Code -> bloccata anche con copia aggiornata, indica mattpocock-skills', () => {
+  const repo = gitRepo();
+  syncWrite(repo);
+  const out = skill(repo, 'code-review').hookSpecificOutput;
+  assert.strictEqual(out.permissionDecision, 'deny');
+  assert.match(out.permissionDecisionReason, /mattpocock-skills:code-review/);
+  const p = prompt(repo, '/code-review high');
+  assert.strictEqual(p.decision, 'block');
+  assert.match(p.reason, /mattpocock-skills:code-review/);
 });
 
 test('code-review fuori da un repo git -> niente', () => {

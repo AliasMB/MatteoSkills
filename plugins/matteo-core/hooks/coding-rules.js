@@ -3,7 +3,8 @@
 // PreToolUse (Edit/Write): alla prima modifica di un file di codice nella sessione inserisce
 // progettazione.md e il file di progettazione del linguaggio, se coding-rules non è già caricata;
 // alla prima modifica in un repo riporta in una riga l'esito di `sync --check`.
-// PreToolUse (Skill) e UserPromptSubmit (comando `/` di Matteo): code-review bloccata se la copia
+// PreToolUse (Skill) e UserPromptSubmit (comando `/` di Matteo): code-review di Claude Code sempre bloccata
+// (si usa mattpocock-skills:code-review, che ha il sotto-agente Standards); quella bloccata se la copia
 // delle regole nel repo non è aggiornata; se è aggiornata inserisce i percorsi dei file di progettazione
 // elencati in CODING_STANDARDS.md, da passare al sotto-agente Standards.
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -146,11 +147,18 @@ function preToolUse(ev) {
     hookEventName: 'PreToolUse', additionalContext: out.join('\n\n') } }));
 }
 
-// Prima di code-review: copia non aggiornata -> blocco con motivo e azione.
+function block(ev, reason) {
+  process.stdout.write(JSON.stringify(ev.hook_event_name === 'UserPromptSubmit'
+    ? { decision: 'block', reason }
+    : { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }));
+}
+
+// Prima di code-review: quella di Claude Code o copia non aggiornata -> blocco con motivo e azione.
 function codeReview(ev, name) {
   if (!/(^|:)code-review$/.test(String(name || ''))) return;
   const repo = gitRoot(ev.cwd || process.cwd());
   if (!repo) return;
+  if (name === 'code-review') return block(ev, 'code-review di Claude Code bloccata: usa `mattpocock-skills:code-review`.');
   const r = syncCheck(repo);
   if (r.code === 0) {
     const files = designPaths(repo);
@@ -169,10 +177,7 @@ function codeReview(ev, name) {
   // Controllo non eseguito: non è una copia vecchia, code-review parte con l'avviso.
   if (r.code === null) return process.stdout.write(JSON.stringify({ hookSpecificOutput: {
     hookEventName: ev.hook_event_name, additionalContext: `Prima di code-review: ${syncAction(repo, r)}` } }));
-  const reason = `code-review bloccata: copia delle regole nel repo non aggiornata. ${syncAction(repo, r)}`;
-  process.stdout.write(JSON.stringify(ev.hook_event_name === 'UserPromptSubmit'
-    ? { decision: 'block', reason }
-    : { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }));
+  block(ev, `code-review bloccata: copia delle regole nel repo non aggiornata. ${syncAction(repo, r)}`);
 }
 
 function sessionStart(ev) {
