@@ -98,11 +98,10 @@ Prima scelta: interfaccia più composizione.
 - Dal 4° livello: vietato.
 - Si conta dalla prima base, anche se sta in una libreria esterna. Una base di libreria esterna conta come 1 livello (non si conta la sua gerarchia interna).
 
-Un livello non conta nel limite se valgono tutte:
+Non contano nel limite:
 
-1. il FB è dichiarato `ABSTRACT`;
-2. è l'unico livello escluso nella catena (massimo reale: 4 livelli);
-3. lo proponi a Matteo e lo crei solo dopo il suo sì.
+- ogni FB `ABSTRACT`, anche più di uno nella catena e con qualsiasi numero di figli; un FB `ABSTRACT` nuovo si propone a Matteo e si crea solo dopo il suo sì;
+- `__System.IQueryInterface`.
 
 ## Interfacce
 
