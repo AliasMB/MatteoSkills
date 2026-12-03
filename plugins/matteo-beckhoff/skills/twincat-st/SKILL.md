@@ -45,4 +45,4 @@ Se il repo non ha `ci.cmd`, chiedi a Matteo quale comando usare.
 - Mai `--no-verify`.
 - XAE aperto (`ci.cmd` esce con 11): chiedi a Matteo di chiuderlo. Non chiuderlo tu e non saltare il controllo.
 - Merge o push su `main` solo con `ci.cmd` completo verde sullo stesso codice.
-- Alla prima modifica di codice in un repo con `.githooks/`, controlla `git config core.hooksPath`. Impostalo solo dopo il sì di Matteo.
+- Pre-commit: l'hook di `matteo-core` lo attiva da solo nei repo di AliasMB e lo comunica. Se l'hook chiede conferma, imposta `core.hooksPath` solo dopo il sì di Matteo. Se è già impostato altrove, non cambiarlo.

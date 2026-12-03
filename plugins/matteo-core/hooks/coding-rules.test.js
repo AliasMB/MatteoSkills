@@ -10,8 +10,12 @@ function run(event) {
   return execFileSync('node', [SCRIPT], {
     input: JSON.stringify(event),
     encoding: 'utf8',
-    env: { ...process.env, TMPDIR: tmp(), TEMP: tmp(), TMP: tmp() },
+    env: hookEnv(),
   });
+}
+function hookEnv() {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('GIT_')));
+  return { ...env, TMPDIR: tmp(), TEMP: tmp(), TMP: tmp(), GIT_CONFIG_GLOBAL: path.join(tmp(), 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1' };
 }
 
 let stateDir;
@@ -23,8 +27,8 @@ test('SessionStart: cartella con codice TwinCAT -> una riga con il linguaggio', 
   const cwd = mkdir();
   fs.mkdirSync(path.join(cwd, 'PLC', 'POUs'), { recursive: true });
   fs.writeFileSync(path.join(cwd, 'PLC', 'POUs', 'FB_Motor.TcPOU'), '');
-  const out = run({ hook_event_name: 'SessionStart', cwd, session_id: 's1' });
-  assert.strictEqual(out.trim().split('\n').length, 1);
+  const out = JSON.parse(run({ hook_event_name: 'SessionStart', cwd, session_id: 's1' })).hookSpecificOutput.additionalContext;
+  assert.strictEqual(out.split('\n').filter(l => l.includes('coding-rules')).length, 1);
   assert.match(out, /twincat-st/);
   assert.match(out, /coding-rules/);
 });
@@ -42,60 +46,133 @@ test('SessionStart: codice solo dentro node_modules o .git -> niente', () => {
   assert.strictEqual(run({ hook_event_name: 'SessionStart', cwd, session_id: 's1' }), '');
 });
 
-function edit(file, session = 's2', transcript) {
-  const out = run({
-    hook_event_name: 'PreToolUse', session_id: session, tool_name: 'Edit',
-    tool_input: { file_path: file }, transcript_path: transcript, cwd: path.dirname(file),
-  });
-  return out ? JSON.parse(out).hookSpecificOutput.additionalContext : '';
+const CORE = path.join(__dirname, '..');
+const BECKHOFF = path.join(CORE, '..', 'matteo-beckhoff');
+const GENERAL = path.join(CORE, 'skills', 'coding-rules', 'references', 'progettazione.md');
+const PLC = path.join(BECKHOFF, 'skills', 'twincat-st', 'references', 'progettazione-plc.md');
+
+function editRaw(file, { session = 's2', agent, tool = 'Edit', transcript } = {}) {
+  return hook({ hook_event_name: 'PreToolUse', session_id: session, agent_id: agent, tool_name: tool,
+    tool_input: { file_path: file }, transcript_path: transcript, cwd: path.dirname(file) });
+}
+// Motivo del blocco, oppure '' se la modifica passa.
+function denied(file, opts) {
+  const o = editRaw(file, opts);
+  return (o && o.hookSpecificOutput && o.hookSpecificOutput.permissionDecision === 'deny')
+    ? o.hookSpecificOutput.permissionDecisionReason : '';
+}
+function read(file, { session = 's2', agent, ...input } = {}) {
+  return hook({ hook_event_name: 'PostToolUse', session_id: session, agent_id: agent, tool_name: 'Read',
+    tool_input: { file_path: file, ...input } });
 }
 
-test('PreToolUse: prima modifica di un file di codice -> progettazione generale e PLC', () => {
-  const ctx = edit('C:/repo/PLC/FB_Motor.TcPOU');
-  assert.match(ctx, /^# Progettazione$/m);
-  assert.match(ctx, /# Progettazione PLC/);
+test('prima modifica di codice -> negata con mappa e percorsi, senza testo delle regole', () => {
+  for (const tool of ['Edit', 'Write', 'MultiEdit']) {
+    const msg = denied('C:/repo/PLC/FB_Motor.TcPOU', { tool, session: tool });
+    assert.ok(msg.includes(GENERAL) && msg.includes(PLC), msg);
+    assert.match(msg, /\| Livello \| Fase \|/);
+    assert.doesNotMatch(msg, /^# Progettazione/m);
+  }
 });
 
-test('PreToolUse: seconda modifica nella stessa sessione -> niente', () => {
-  edit('C:/repo/PLC/FB_Motor.TcPOU');
-  assert.strictEqual(edit('C:/repo/PLC/FB_Valve.TcPOU'), '');
+test('sblocco solo dopo la lettura di tutti i file', () => {
+  const f = 'C:/repo/PLC/FB_Motor.TcPOU';
+  read(GENERAL);
+  const msg = denied(f);
+  assert.ok(msg.includes(PLC) && !msg.includes(GENERAL), msg);
+  read(PLC);
+  assert.strictEqual(denied(f), '');
 });
 
-test('PreToolUse: altra sessione -> inserisce di nuovo', () => {
-  edit('C:/repo/PLC/FB_Motor.TcPOU', 'a');
-  assert.match(edit('C:/repo/PLC/FB_Motor.TcPOU', 'b'), /^# Progettazione$/m);
+test('senza lettura la modifica resta bloccata', () => {
+  denied('C:/repo/main.py');
+  assert.ok(denied('C:/repo/main.py').includes(GENERAL));
 });
 
-test('PreToolUse: file .md -> niente e non consuma la prima volta', () => {
-  assert.strictEqual(edit('C:/repo/README.md'), '');
-  assert.match(edit('C:/repo/main.py'), /^# Progettazione$/m);
+test('lettura parziale, da shell o della sola skill -> non sblocca', () => {
+  read(GENERAL, { offset: 1 });
+  read(GENERAL, { limit: 10 });
+  read(path.join(CORE, 'skills', 'coding-rules', 'SKILL.md'));
+  hook({ hook_event_name: 'PostToolUse', session_id: 's2', tool_name: 'Bash', tool_input: { command: `cat "${GENERAL}"` } });
+  assert.ok(denied('C:/repo/main.py'));
 });
 
-test('PreToolUse: linguaggio senza file di progettazione -> solo la generale', () => {
-  const ctx = edit('C:/repo/main.py');
-  assert.match(ctx, /^# Progettazione$/m);
-  assert.doesNotMatch(ctx, /# Progettazione PLC/);
-});
-
-test('PreToolUse: dopo Python, il primo file TwinCAT aggiunge solo il file PLC', () => {
-  edit('C:/repo/main.py');
-  const ctx = edit('C:/repo/PLC/FB_Motor.TcPOU');
-  assert.match(ctx, /# Progettazione PLC/);
-  assert.doesNotMatch(ctx, /^# Progettazione$/m);
-});
-
-test('PreToolUse: coding-rules già caricata nel transcript -> niente', () => {
+test('coding-rules già caricata nel transcript -> blocca comunque', () => {
   const t = path.join(mkdir(), 't.jsonl');
-  fs.writeFileSync(t, JSON.stringify({ message: { content: [
-    { type: 'tool_use', name: 'Skill', input: { skill: 'matteo-core:coding-rules' } }] } }) + '\n');
-  assert.strictEqual(edit('C:/repo/PLC/FB_Motor.TcPOU', 's3', t), '');
+  fs.writeFileSync(t, '{"skill":"matteo-core:coding-rules"}\n<command-name>/matteo-core:coding-rules</command-name>\n');
+  assert.ok(denied('C:/repo/main.py', { transcript: t }));
 });
 
-test('PreToolUse: coding-rules lanciata come comando / -> niente', () => {
-  const t = path.join(mkdir(), 't.jsonl');
-  fs.writeFileSync(t, JSON.stringify({ message: { content:
-    '<command-name>/matteo-core:coding-rules</command-name>' } }) + '\n');
-  assert.strictEqual(edit('C:/repo/PLC/FB_Motor.TcPOU', 's4', t), '');
+test('agenti diversi nella stessa sessione: ognuno fermato e sbloccato da solo', () => {
+  const f = 'C:/repo/main.py';
+  read(GENERAL);
+  assert.strictEqual(denied(f), '');
+  assert.ok(denied(f, { agent: 'a1' }));
+  read(GENERAL, { agent: 'a1' });
+  assert.strictEqual(denied(f, { agent: 'a1' }), '');
+  assert.ok(denied(f, { agent: 'a2' }));
+  read(GENERAL, { agent: 'b1', session: 'altra' });
+  assert.ok(denied(f, { session: 'altra' }));
+});
+
+test('altra sessione -> blocca di nuovo', () => {
+  read(GENERAL, { session: 'a' });
+  assert.ok(denied('C:/repo/main.py', { session: 'b' }));
+});
+
+test('file .md -> passa', () => {
+  assert.strictEqual(editRaw('C:/repo/README.md'), null);
+});
+
+test('linguaggio senza regole proprie -> solo la generale; secondo linguaggio -> solo il suo file', () => {
+  const msg = denied('C:/repo/main.py');
+  assert.ok(msg.includes(GENERAL) && !msg.includes(PLC), msg);
+  read(GENERAL);
+  const plc = denied('C:/repo/PLC/FB_Motor.TcPOU');
+  assert.ok(plc.includes(PLC) && !plc.includes(GENERAL), plc);
+});
+
+test('percorso con maiuscole e barre diverse, o di un altra versione del plugin -> riconosciuto', () => {
+  read(GENERAL.toUpperCase().replace(/\\/g, '/'), { session: 'x' });
+  assert.strictEqual(denied('C:/repo/main.py', { session: 'x' }), '');
+  read('C:\\cache\\matteo-skills\\matteo-core\\1.2.3\\skills\\coding-rules\\references\\progettazione.md', { session: 'y' });
+  assert.strictEqual(denied('C:/repo/main.py', { session: 'y' }), '');
+  read('C:/altro/skills/coding-rules/references/progettazione.md', { session: 'z' });
+  assert.ok(denied('C:/repo/main.py', { session: 'z' }));
+});
+
+test('letture in parallelo -> nessuna persa', async () => {
+  const { spawn } = require('child_process');
+  await Promise.all([GENERAL, PLC].map(f => new Promise(done => {
+    const c = spawn('node', [SCRIPT], { env: hookEnv(), stdio: ['pipe', 'ignore', 'ignore'] });
+    c.on('exit', done);
+    c.stdin.end(JSON.stringify({ hook_event_name: 'PostToolUse', session_id: 's2', tool_name: 'Read', tool_input: { file_path: f } }));
+  })));
+  assert.strictEqual(denied('C:/repo/PLC/FB_Motor.TcPOU'), '');
+});
+
+test('stato non scrivibile -> la modifica passa', () => {
+  fs.writeFileSync(path.join(tmp(), 'matteo-coding-rules-s2'), '');
+  assert.strictEqual(denied('C:/repo/main.py'), '');
+});
+
+test('SubagentStart: una riga con codice, niente senza', () => {
+  const ev = { hook_event_name: 'SubagentStart', session_id: 's', agent_id: 'a' };
+  const out = hook({ ...ev, cwd: gitRepo() }).hookSpecificOutput;
+  assert.strictEqual(out.hookEventName, 'SubagentStart');
+  assert.strictEqual(out.additionalContext.split('\n').length, 1);
+  assert.ok(out.additionalContext.includes(path.join(CORE, 'skills', 'coding-rules', 'SKILL.md')));
+  assert.strictEqual(hook({ ...ev, cwd: mkdir() }), null);
+});
+
+test('compattazione: avviso con i file da rileggere, stato intatto', () => {
+  read(GENERAL);
+  const ev = { hook_event_name: 'SessionStart', session_id: 's2', cwd: mkdir() };
+  const ctx = hook({ ...ev, source: 'compact' }).hookSpecificOutput.additionalContext;
+  assert.match(ctx, /Matteo.*compatta/);
+  assert.ok(ctx.includes(GENERAL) && !ctx.includes(PLC));
+  assert.strictEqual(denied('C:/repo/main.py'), '');
+  assert.strictEqual(hook({ ...ev, source: 'startup' }), null);
 });
 
 // Layout della cache dei plugin: <marketplace>/<plugin>/<versione>/...
@@ -120,17 +197,28 @@ function cacheLayout(beckhoffVersions) {
 }
 
 function editWith(script) {
-  const out = execFileSync('node', [script], { encoding: 'utf8', env: { ...process.env, TMPDIR: tmp(), TEMP: tmp(), TMP: tmp() },
+  const out = execFileSync('node', [script], { encoding: 'utf8', env: hookEnv(),
     input: JSON.stringify({ hook_event_name: 'PreToolUse', session_id: 'c', tool_name: 'Write', tool_input: { file_path: 'C:/r/FB_A.TcPOU' } }) });
-  return JSON.parse(out).hookSpecificOutput.additionalContext;
+  return out ? JSON.parse(out).hookSpecificOutput : {};
 }
 
-test('PreToolUse in cache: prende il file PLC della versione più alta di matteo-beckhoff', () => {
-  assert.match(editWith(cacheLayout(['1.9.0', '1.10.0'])), /# Progettazione PLC 1\.10\.0/);
+test('in cache: indica il file PLC della versione più alta di matteo-beckhoff', () => {
+  assert.match(editWith(cacheLayout(['1.9.0', '1.10.0'])).permissionDecisionReason, /1\.10\.0.*progettazione-plc\.md/);
 });
 
-test('PreToolUse in cache senza matteo-beckhoff -> RIFERIMENTO MANCANTE', () => {
-  assert.match(editWith(cacheLayout([])), /RIFERIMENTO MANCANTE: progettazione-plc\.md/);
+test('in cache senza matteo-beckhoff -> RIFERIMENTO MANCANTE, nessun blocco per quel file', () => {
+  const script = cacheLayout([]);
+  assert.match(editWith(script).permissionDecisionReason, /RIFERIMENTO MANCANTE: progettazione-plc\.md/);
+  read(path.join(path.dirname(script), '..', 'skills', 'coding-rules', 'references', 'progettazione.md'), { session: 'c' });
+  assert.strictEqual(editWith(script).permissionDecision, undefined);
+});
+
+test('tutti i file di regole mancanti -> avviso senza blocco', () => {
+  const script = cacheLayout([]);
+  fs.unlinkSync(path.join(path.dirname(script), '..', 'skills', 'coding-rules', 'references', 'progettazione.md'));
+  const out = editWith(script);
+  assert.strictEqual(out.permissionDecision, undefined);
+  assert.match(out.additionalContext, /RIFERIMENTO MANCANTE: progettazione\.md/);
 });
 
 // Copia delle regole nel repo: sync --check alla prima modifica e prima di code-review.
@@ -149,32 +237,27 @@ function makeOld(repo) {
   fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/skill: \S+/, 'skill: altra:skill'));
 }
 function hook(event) { const out = run(event); return out ? JSON.parse(out) : null; }
-const skill = (repo, name) => hook({ hook_event_name: 'PreToolUse', session_id: 'r', tool_name: 'Skill',
-  tool_input: { skill: name }, cwd: repo });
+const skill = (repo, name, args) => hook({ hook_event_name: 'PreToolUse', session_id: 'r', tool_name: 'Skill',
+  tool_input: { skill: name, args }, cwd: repo });
 const prompt = (repo, text) => hook({ hook_event_name: 'UserPromptSubmit', session_id: 'r', prompt: text, cwd: repo });
 
-test('PreToolUse: prima modifica in un repo -> una riga con l esito di sync --check', () => {
+test('prima modifica in un repo -> esito di sync --check nel messaggio di blocco, una volta per agente', () => {
   const repo = gitRepo();
-  const ctx = edit(path.join(repo, 'PLC', 'FB_Motor.TcPOU'));
-  const line = ctx.split('\n').filter(l => l.includes('sync --check'));
+  const f = path.join(repo, 'PLC', 'FB_Motor.TcPOU');
+  const line = denied(f).split('\n').filter(l => l.includes('sync --check'));
   assert.strictEqual(line.length, 1);
   assert.match(line[0], /CODING_STANDARDS\.md: mancante/);
+  assert.doesNotMatch(denied(f), /sync --check/);
+  assert.match(denied(f, { agent: 'a1' }), /sync --check/);
 });
 
-test('PreToolUse: sync --check una volta sola per repo nella sessione', () => {
+test('regole già lette, primo file di un repo -> passa e riporta sync --check', () => {
   const repo = gitRepo();
-  edit(path.join(repo, 'PLC', 'FB_Motor.TcPOU'));
-  fs.writeFileSync(path.join(repo, 'x.py'), '');
-  assert.doesNotMatch(edit(path.join(repo, 'x.py')), /sync --check/);
-});
-
-test('PreToolUse: sync --check anche con coding-rules già caricata', () => {
-  const repo = gitRepo();
-  const t = path.join(mkdir(), 't.jsonl');
-  fs.writeFileSync(t, '{"skill":"matteo-core:coding-rules"}\n');
-  const ctx = edit(path.join(repo, 'PLC', 'FB_Motor.TcPOU'), 's5', t);
-  assert.match(ctx, /sync --check/);
-  assert.doesNotMatch(ctx, /^# Progettazione$/m);
+  read(GENERAL);
+  read(PLC);
+  const out = editRaw(path.join(repo, 'PLC', 'FB_Motor.TcPOU')).hookSpecificOutput;
+  assert.strictEqual(out.permissionDecision, undefined);
+  assert.match(out.additionalContext, /sync --check/);
 });
 
 test('code-review dal tool Skill: copia vecchia -> deny con motivo e azione', () => {
@@ -188,9 +271,6 @@ test('code-review dal tool Skill: copia vecchia -> deny con motivo e azione', ()
   assert.strictEqual(out.additionalContext, undefined);
   assert.doesNotMatch(out.permissionDecisionReason, /progettazione/);
 });
-
-const CORE = path.join(__dirname, '..');
-const BECKHOFF = path.join(CORE, '..', 'matteo-beckhoff');
 
 test('code-review dal tool Skill: copia aggiornata -> percorsi assoluti dei file di progettazione', () => {
   const repo = gitRepo();
@@ -283,9 +363,62 @@ test('code-review di Claude Code fuori da un repo git -> bloccata', () => {
   assert.strictEqual(skill(mkdir(), 'code-review').hookSpecificOutput.permissionDecision, 'deny');
 });
 
-test('mattpocock code-review fuori da un repo git -> niente', () => {
-  assert.strictEqual(skill(mkdir(), 'mattpocock-skills:code-review'), null);
-});
+// Le tre forme della review: tool Skill, comando / di Claude, /code-review di Antigravity. Testo del blocco o ''.
+const reviews = {
+  skill: (cwd, args) => { const o = skill(cwd, 'mattpocock-skills:code-review', args).hookSpecificOutput;
+    return o.permissionDecision === 'deny' ? o.permissionDecisionReason : ''; },
+  slash: (cwd, args) => { const o = prompt(cwd, `/mattpocock-skills:code-review ${args || ''}`);
+    return o.decision === 'block' ? o.reason : ''; },
+  agy: (cwd, args) => { const o = agyPrompt(cwd, `/code-review ${args || ''}`);
+    return o.terminationBehavior === 'terminate' ? o.injectSteps[0].errorMessage.userMessage : ''; },
+};
+for (const [form, review] of Object.entries(reviews)) {
+  test(`review (${form}): repo negli argomenti, da cartella git e non git -> controlla il repo indicato`, () => {
+    const good = gitRepo();
+    syncWrite(good);
+    const bad = gitRepo();
+    for (const cwd of [mkdir(), bad]) {
+      assert.strictEqual(review(cwd, good), '');
+      assert.strictEqual(review(cwd, `HEAD~3 "${good}"`), '');
+      assert.strictEqual(review(cwd, path.join(good, 'PLC', 'FB_Motor.TcPOU').replace(/\\/g, '/')), '');
+    }
+    assert.match(review(good, `main ${bad}`), /CODING_STANDARDS\.md: mancante/);
+  });
+
+  test(`review (${form}): percorso con spazi senza virgolette e percorso relativo`, () => {
+    const base = mkdir();
+    const repo = path.join(base, '370 - LINEA PIANI');
+    fs.mkdirSync(path.join(repo, '.git'), { recursive: true });
+    assert.match(review(mkdir(), `${repo} rispetto a main`), /CODING_STANDARDS\.md: mancante/);
+    fs.renameSync(repo, path.join(base, 'repo'));
+    assert.match(review(base, 'repo HEAD~1'), /CODING_STANDARDS\.md: mancante/);
+    assert.match(review(base, './repo'), /CODING_STANDARDS\.md: mancante/);
+  });
+
+  test(`review (${form}): senza argomenti o con soli riferimenti git -> repo della cartella`, () => {
+    const good = gitRepo();
+    syncWrite(good);
+    for (const a of ['', 'HEAD~3', 'feat/x', 'main..HEAD', 'https://github.com/a/b/issues/1', 'review /implement'])
+      assert.strictEqual(review(good, a), '', a);
+  });
+
+  test(`review (${form}): repo non trovato o ambiguo -> blocco con istruzione per rilanciare`, () => {
+    const good = gitRepo();
+    syncWrite(good);
+    const other = gitRepo();
+    const cases = [[mkdir(), ''], [mkdir(), 'HEAD~3'], [good, mkdir()], [good, path.join(os.tmpdir(), 'non-esiste-cr')], [mkdir(), `${good} ${other}`],
+      [good, `"${path.join(os.tmpdir(), 'non-esiste-cr')}" ${path.join(good, 'PLC')}`]];
+    for (const [cwd, a] of cases) assert.match(review(cwd, a), /percorso del repo negli argomenti/, a);
+  });
+
+  test(`review (${form}): spec fuori da un repo insieme al repo -> vale il repo`, () => {
+    const good = gitRepo();
+    syncWrite(good);
+    const spec = path.join(mkdir(), 'spec.md');
+    fs.writeFileSync(spec, '');
+    assert.strictEqual(review(mkdir(), `${good} spec ${spec}`), '');
+  });
+}
 
 test('SessionStart rileva TwinCAT oltre 4 livelli e da .tsproj', () => {
   const deep = mkdir();
@@ -378,7 +511,7 @@ test('Antigravity PreInvocation: invocationNum > 0 su /code-review non rilancia 
 });
 
 test('Antigravity catch: su errore interno emette allow su PreToolUse e {} altrove', () => {
-  fs.mkdirSync(path.join(tmp(), 'matteo-coding-rules-agy-err.json'));
+  fs.writeFileSync(path.join(tmp(), 'matteo-coding-rules-agy-err'), '');
   const pre = agyEdit('C:/repo/main.py', 'agy-err', 'C:/repo');
   assert.deepStrictEqual(pre, { decision: 'allow' });
   const inv = hook({
@@ -426,11 +559,10 @@ test('Antigravity PreInvocation: /mattpocock-skills:code-review con copia aggior
   ]);
 });
 
-test('Antigravity PreInvocation: prompt normale, altra slash skill o fuori da git -> {}', () => {
+test('Antigravity PreInvocation: prompt normale o altra slash skill -> {}', () => {
   const repo = gitRepo();
   assert.deepStrictEqual(agyPrompt(repo, 'fai la code-review dopo'), {});
   assert.deepStrictEqual(agyPrompt(repo, '/tdd'), {});
-  assert.deepStrictEqual(agyPrompt(mkdir(), '/code-review'), {});
 });
 
 function agyEditAfter(line, conversationId) {
@@ -446,9 +578,132 @@ const agyLog = name => JSON.stringify({ type: 'PLANNER_RESPONSE', tool_calls: [{
   args: { Path: JSON.stringify('H:\\AI_Projects\\MatteoSkills\\plugins\\matteo-core\\skills\\coding-rules\\SKILL.md') } }] });
 
 test('Antigravity PreToolUse: coding-rules/SKILL.md già letta -> regole non ripetute', () => {
-  assert.deepStrictEqual(agyEditAfter(agyLog('read_file'), 'agy-cr1'), {});
+  assert.doesNotMatch(JSON.stringify(agyEditAfter(agyLog('read_file'), 'agy-cr1')), /# Progettazione/);
 });
 
 test('Antigravity PreToolUse: coding-rules/SKILL.md solo modificata -> regole inserite', () => {
   assert.match(agyEditAfter(agyLog('edit_file'), 'agy-cr2').injectSteps[0].systemMessage.systemMessage, /^# Progettazione$/m);
+});
+
+// Pre-commit e avvisi: repo git veri, config globale isolata.
+function git(repo, ...args) { return execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', env: hookEnv() }).trim(); }
+function realRepo({ owner, hooks = true, checks = true } = {}) {
+  const repo = mkdir();
+  git(repo, 'init', '-q');
+  if (owner) git(repo, 'remote', 'add', 'origin', owner);
+  if (hooks) {
+    fs.mkdirSync(path.join(repo, '.githooks'));
+    fs.writeFileSync(path.join(repo, '.githooks', 'pre-commit'), '#!/bin/sh\n');
+  }
+  if (checks) fs.writeFileSync(path.join(repo, 'checks.cmd'), '');
+  fs.writeFileSync(path.join(repo, 'main.py'), '');
+  return repo;
+}
+const hooksPath = repo => { try { return git(repo, 'config', '--local', 'core.hooksPath'); } catch { return ''; } };
+const MINE = 'https://github.com/AliasMB/prova.git';
+
+// Testo che arriva all'avvio e alla prima modifica, in Claude e in Antigravity.
+const warners = {
+  'Claude avvio': cwd => { const o = hook({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'w', cwd });
+    if (o.systemMessage) assert.ok(o.hookSpecificOutput.additionalContext.includes(o.systemMessage));
+    return o.systemMessage || ''; },
+  'Claude prima modifica': cwd => { const o = editRaw(path.join(cwd, 'main.py'), { session: 'w' });
+    assert.strictEqual(o.hookSpecificOutput.permissionDecision, 'deny');
+    if (o.systemMessage) assert.ok(o.hookSpecificOutput.permissionDecisionReason.includes(o.systemMessage));
+    return o.systemMessage || ''; },
+  'Antigravity avvio': cwd => hook({ hookEventName: 'SessionStart', conversationId: 'w', workspacePaths: [cwd] }).injectSteps[0].systemMessage.systemMessage,
+  'Antigravity prima modifica': cwd => { assert.deepStrictEqual(agyEdit(path.join(cwd, 'main.py'), 'w', cwd), { decision: 'allow' });
+    return agyPrompt(cwd, '', 1, 'w').injectSteps[0].systemMessage.systemMessage; },
+};
+for (const [form, warn] of Object.entries(warners)) {
+  test(`pre-commit (${form}): repo di AliasMB spento -> attivato con avviso`, () => {
+    for (const owner of [MINE, 'git@github.com:aliasmb/prova.git']) {
+      const repo = realRepo({ owner });
+      assert.match(warn(repo), /pre-commit attivato/i);
+      assert.strictEqual(hooksPath(repo), '.githooks');
+    }
+  });
+
+  test(`pre-commit (${form}): repo di altri o proprietario non riconoscibile -> chiede conferma, non attiva`, () => {
+    for (const owner of ['https://github.com/altri/prova.git', 'https://evil.example/github.com/AliasMB/prova.git', undefined]) {
+      const repo = realRepo({ owner });
+      assert.match(warn(repo), /chiedi conferma a Matteo/i);
+      assert.strictEqual(hooksPath(repo), '');
+    }
+  });
+
+  test(`pre-commit (${form}): core.hooksPath altrove -> non cambia, avvisa`, () => {
+    const repo = realRepo({ owner: MINE });
+    git(repo, 'config', 'core.hooksPath', 'altri-hook');
+    assert.match(warn(repo), /altri-hook/);
+    assert.strictEqual(hooksPath(repo), 'altri-hook');
+  });
+
+  test(`pre-commit (${form}): hook già presenti in .git/hooks -> non li spegne, chiede conferma`, () => {
+    const repo = realRepo({ owner: MINE });
+    fs.mkdirSync(path.join(repo, '.git', 'hooks'), { recursive: true });
+    fs.writeFileSync(path.join(repo, '.git', 'hooks', 'pre-push'), '');
+    assert.match(warn(repo), /pre-push.*chiedi conferma a Matteo/i);
+    assert.strictEqual(hooksPath(repo), '');
+  });
+
+  test(`pre-commit (${form}): repo senza pre-commit -> avviso`, () => {
+    const repo = realRepo({ owner: MINE, hooks: false });
+    assert.match(warn(repo), /senza pre-commit/i);
+    assert.strictEqual(hooksPath(repo), '');
+  });
+
+  test(`pre-commit (${form}): repo senza checks.cmd -> avviso`, () => {
+    assert.match(warn(realRepo({ owner: MINE, checks: false })), /checks\.cmd/);
+  });
+
+  test(`pre-commit (${form}): cartella che non è un repo -> avviso`, () => {
+    const cwd = mkdir();
+    fs.writeFileSync(path.join(cwd, 'main.py'), '');
+    assert.match(warn(cwd), /non è un repo git/);
+  });
+
+  test(`pre-commit (${form}): già attivo, anche con percorso assoluto -> nessun avviso`, () => {
+    for (const v of ['.githooks', null]) {
+      const repo = realRepo({ owner: MINE });
+      git(repo, 'config', 'core.hooksPath', v || path.join(repo, '.githooks'));
+      assert.doesNotMatch(warn(repo), /pre-commit|hooksPath|checks\.cmd/);
+    }
+  });
+}
+
+test('avvisi: una volta per sessione e per repo, anche fra agenti diversi', () => {
+  const repo = realRepo({ owner: MINE, checks: false });
+  assert.match(warners['Claude avvio'](repo), /checks\.cmd/);
+  assert.strictEqual(warners['Claude prima modifica'](repo), '');
+  assert.strictEqual(editRaw(path.join(repo, 'main.py'), { session: 'w', agent: 'a1' }).systemMessage, undefined);
+  const altro = realRepo({ owner: MINE, checks: false });
+  assert.match(warners['Claude prima modifica'](altro), /checks\.cmd/);
+  const s2 = editRaw(path.join(repo, 'main.py'), { session: 'w2', agent: 'a1' });
+  assert.match(s2.systemMessage, /checks\.cmd/);
+});
+
+test('worktree di un repo di AliasMB -> pre-commit attivato', () => {
+  const repo = realRepo({ owner: MINE });
+  git(repo, 'add', '.');
+  git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'x');
+  const wt = path.join(mkdir(), 'wt');
+  git(repo, 'worktree', 'add', '-q', wt);
+  assert.match(warners['Claude avvio'](wt), /pre-commit attivato/i);
+  assert.strictEqual(hooksPath(wt), '.githooks');
+});
+
+test('.git rotto dentro un repo -> il repo padre non viene toccato', () => {
+  const repo = realRepo({ owner: MINE });
+  const inner = path.join(repo, 'dentro');
+  fs.mkdirSync(path.join(inner, '.git'), { recursive: true });
+  fs.mkdirSync(path.join(inner, '.githooks'));
+  fs.writeFileSync(path.join(inner, '.githooks', 'pre-commit'), '');
+  fs.writeFileSync(path.join(inner, 'main.py'), '');
+  warners['Claude avvio'](inner);
+  assert.strictEqual(hooksPath(repo), '');
+});
+
+test('avvio in una cartella senza codice -> nessun avviso', () => {
+  assert.strictEqual(hook({ hook_event_name: 'SessionStart', session_id: 'w', cwd: mkdir() }), null);
 });

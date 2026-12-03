@@ -225,3 +225,14 @@ Fatto:
 
 Da verificare:
 - Testo non provato con sotto-agenti.
+
+## 2026-12-03 — issue #27 (#28, #29, #30): hook per ogni agente (Claude Code)
+
+Fatto, branch `feat/regole-ogni-agente-27`, non pushato:
+- Blocco fino alla lettura per sessione e agente, `SubagentStart`, avviso di compattazione, review sul repo degli argomenti, attivazione del pre-commit e avvisi. `matteo-core` 1.12.0, `matteo-beckhoff` 1.11.2.
+- Stato: una cartella per sessione e agente con un file per chiave, perché due letture in parallelo non si sovrascrivano.
+- Aggiunta rispetto alla spec: se `.git/hooks` contiene hook attivi il pre-commit non si attiva da solo, perché `core.hooksPath` li spegnerebbe (es. git-lfs). Da confermare con Matteo.
+- Scelta: all'avvio gli avvisi escono solo se la cartella contiene codice.
+
+Da verificare prima di unire:
+- #31 (prova dal vivo in Claude, app desktop, compattazione a mano) e #32 (Antigravity).
