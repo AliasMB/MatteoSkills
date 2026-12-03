@@ -605,7 +605,7 @@ const MINE = 'https://github.com/AliasMB/prova.git';
 // Testo che arriva all'avvio e alla prima modifica, in Claude e in Antigravity.
 // L'app desktop non mostra systemMessage: il testo per il modello chiede di riportare l'avviso a Matteo.
 const RELAY = 'Riporta a Matteo nella prima risposta:\n';
-const relayed = text => { if (/Pre-commit |Repo senza |non è un repo git|core\.hooksPath di/.test(text)) assert.ok(text.includes(RELAY), text); return text; };
+const relayed = text => { if (/Ho attivato |Pre-commit |Repo senza |non è un repo git|core\.hooksPath di/.test(text)) assert.ok(text.includes(RELAY), text); return text; };
 const warners = {
   'Claude avvio': cwd => { const o = hook({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'w', cwd });
     if (o.systemMessage) assert.ok(o.hookSpecificOutput.additionalContext.includes(RELAY + o.systemMessage));
@@ -622,7 +622,7 @@ for (const [form, warn] of Object.entries(warners)) {
   test(`pre-commit (${form}): repo di AliasMB spento -> attivato con avviso`, () => {
     for (const owner of [MINE, 'git@github.com:aliasmb/prova.git']) {
       const repo = realRepo({ owner });
-      assert.match(warn(repo), /pre-commit attivato/i);
+      assert.match(warn(repo), /Ho attivato il controllo automatico[^]*Non devi fare niente/);
       assert.strictEqual(hooksPath(repo), '.githooks');
     }
   });
@@ -692,7 +692,7 @@ test('worktree di un repo di AliasMB -> pre-commit attivato', () => {
   git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'x');
   const wt = path.join(mkdir(), 'wt');
   git(repo, 'worktree', 'add', '-q', wt);
-  assert.match(warners['Claude avvio'](wt), /pre-commit attivato/i);
+  assert.match(warners['Claude avvio'](wt), /Ho attivato il controllo automatico[^]*Non devi fare niente/);
   assert.strictEqual(hooksPath(wt), '.githooks');
 });
 

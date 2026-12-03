@@ -200,7 +200,11 @@ function enablePreCommit(root) {
   try { active = fs.readdirSync(path.resolve(root, dir.out)).filter(f => !f.endsWith('.sample')); } catch {}
   if (active.length) return `${off}: non l'ho attivato perché spegnerebbe gli hook in .git/hooks (${active.join(', ')}). ${ASK}`;
   const set = git(root, 'config', 'core.hooksPath', HOOKS_DIR);
-  return set.ok ? `Pre-commit attivato in ${root}: core.hooksPath impostato a \`${HOOKS_DIR}\`.` : `${off}: attivazione non riuscita (${set.err}).`;
+  return set.ok
+    ? `Ho attivato il controllo automatico prima del commit nel repo ${root}. `
+      + "Il controllo era già nel repo, ma spento. Da ora parte da solo a ogni commit e, se trova un errore, ferma il commit. "
+      + `Non devi fare niente. (Impostazione cambiata: core.hooksPath = ${HOOKS_DIR})`
+    : `${off}: attivazione non riuscita (${set.err}).`;
 }
 
 // Avvisi sui controlli che non partono, una volta per sessione (di tutti gli agenti) e per repo.
