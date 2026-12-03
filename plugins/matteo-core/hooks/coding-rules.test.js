@@ -622,7 +622,7 @@ for (const [form, warn] of Object.entries(warners)) {
   test(`pre-commit (${form}): repo di AliasMB spento -> attivato con avviso`, () => {
     for (const owner of [MINE, 'git@github.com:aliasmb/prova.git']) {
       const repo = realRepo({ owner });
-      assert.match(warn(repo), /Ho attivato il controllo automatico[^]*Non devi fare niente/);
+      assert.match(warn(repo), /Ho attivato il controllo al commit.*viene fermato/);
       assert.strictEqual(hooksPath(repo), '.githooks');
     }
   });
@@ -692,7 +692,7 @@ test('worktree di un repo di AliasMB -> pre-commit attivato', () => {
   git(repo, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'x');
   const wt = path.join(mkdir(), 'wt');
   git(repo, 'worktree', 'add', '-q', wt);
-  assert.match(warners['Claude avvio'](wt), /Ho attivato il controllo automatico[^]*Non devi fare niente/);
+  assert.match(warners['Claude avvio'](wt), /Ho attivato il controllo al commit.*viene fermato/);
   assert.strictEqual(hooksPath(wt), '.githooks');
 });
 
