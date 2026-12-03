@@ -603,17 +603,20 @@ const hooksPath = repo => { try { return git(repo, 'config', '--local', 'core.ho
 const MINE = 'https://github.com/AliasMB/prova.git';
 
 // Testo che arriva all'avvio e alla prima modifica, in Claude e in Antigravity.
+// L'app desktop non mostra systemMessage: il testo per il modello chiede di riportare l'avviso a Matteo.
+const RELAY = 'Riporta a Matteo nella prima risposta:\n';
+const relayed = text => { if (/Pre-commit |Repo senza |non è un repo git|core\.hooksPath di/.test(text)) assert.ok(text.includes(RELAY), text); return text; };
 const warners = {
   'Claude avvio': cwd => { const o = hook({ hook_event_name: 'SessionStart', source: 'startup', session_id: 'w', cwd });
-    if (o.systemMessage) assert.ok(o.hookSpecificOutput.additionalContext.includes(o.systemMessage));
+    if (o.systemMessage) assert.ok(o.hookSpecificOutput.additionalContext.includes(RELAY + o.systemMessage));
     return o.systemMessage || ''; },
   'Claude prima modifica': cwd => { const o = editRaw(path.join(cwd, 'main.py'), { session: 'w' });
     assert.strictEqual(o.hookSpecificOutput.permissionDecision, 'deny');
-    if (o.systemMessage) assert.ok(o.hookSpecificOutput.permissionDecisionReason.includes(o.systemMessage));
+    if (o.systemMessage) assert.ok(o.hookSpecificOutput.permissionDecisionReason.includes(RELAY + o.systemMessage));
     return o.systemMessage || ''; },
-  'Antigravity avvio': cwd => hook({ hookEventName: 'SessionStart', conversationId: 'w', workspacePaths: [cwd] }).injectSteps[0].systemMessage.systemMessage,
+  'Antigravity avvio': cwd => relayed(hook({ hookEventName: 'SessionStart', conversationId: 'w', workspacePaths: [cwd] }).injectSteps[0].systemMessage.systemMessage),
   'Antigravity prima modifica': cwd => { assert.deepStrictEqual(agyEdit(path.join(cwd, 'main.py'), 'w', cwd), { decision: 'allow' });
-    return agyPrompt(cwd, '', 1, 'w').injectSteps[0].systemMessage.systemMessage; },
+    return relayed(agyPrompt(cwd, '', 1, 'w').injectSteps[0].systemMessage.systemMessage); },
 };
 for (const [form, warn] of Object.entries(warners)) {
   test(`pre-commit (${form}): repo di AliasMB spento -> attivato con avviso`, () => {

@@ -52,7 +52,7 @@ Il flusso di lavoro è quello di mattpocock-skills: `/to-spec` → `/to-tickets`
 | Dopo ogni modifica | `checks.js` (`PostToolUse` `Edit`/`Write` o `edit_file`/`write_file`) | lancia `checks.cmd --file <file>` del repo, se esiste; un errore torna all'LLM |
 | Prima di `mattpocock-skills:code-review` (tool Skill o comando `/`; su Antigravity `/code-review`; quella built-in di Claude Code è sempre bloccata) | `coding-rules.js` (`PreToolUse` Skill, `UserPromptSubmit` / `PreInvocation`) | trova il repo dal percorso negli argomenti o dalla cartella corrente (non trovato → bloccata), poi `sync --check`: copia non `aggiornata` → review bloccata con motivo e azione; copia `aggiornata` → inserisce i percorsi dei file di progettazione da passare al sotto-agente Standards |
 
-Avvisi sui controlli, una volta per sessione e per repo, all'avvio (solo se la cartella contiene codice) e alla prima modifica:
+Avvisi sui controlli, una volta per sessione e per repo, all'avvio (solo se la cartella contiene codice) e alla prima modifica. L'app desktop di Claude non mostra il messaggio diretto dell'hook: l'avviso arriva a Matteo perché il testo chiede all'LLM di riportarlo (se lo consuma un sotto-agente, dipende dal suo rapporto):
 
 | Caso | Comportamento |
 |---|---|

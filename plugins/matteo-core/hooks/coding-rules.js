@@ -216,7 +216,10 @@ function enableChecksAndWarn(ev, dir) {
   return out.filter(Boolean).join('\n');
 }
 
-// `userMessage`: testo mostrato anche direttamente a Matteo (solo Claude).
+// Avvisi nel testo per il modello: l'app desktop non mostra `systemMessage`.
+const tellMatteo = warnings => `Riporta a Matteo nella prima risposta:\n${warnings}`;
+
+// `userMessage`: testo mostrato anche direttamente a Matteo (solo Claude da terminale).
 function emitContext(ev, text, userMessage) {
   if (isAgy(ev)) {
     process.stdout.write(JSON.stringify(agyMessage(text)));
@@ -263,7 +266,7 @@ function preToolUseAgy(ev, lang, keys, syncLine, warnings) {
     }));
   }
   out.push(...syncLine());
-  if (warnings) out.push(warnings);
+  if (warnings) out.push(tellMatteo(warnings));
   if (out.length) enqueueAgy(ev, out.join('\n\n'));
   process.stdout.write(JSON.stringify({ decision: 'allow' }));
 }
@@ -283,7 +286,7 @@ function preToolUseClaude(ev, lang, keys, syncLine, warnings) {
     out.push(missingRule(ruleOf(k)[2]));
   }
   out.push(...syncLine());
-  if (warnings) out.push(warnings);
+  if (warnings) out.push(tellMatteo(warnings));
   if (paths.length) block(ev, out.join('\n\n'), warnings);
   else if (out.length) emitContext(ev, out.join('\n\n'), warnings);
 }
@@ -386,7 +389,7 @@ function sessionStart(ev) {
   if (langs.length) {
     out.push(`Repo con codice ${langs.join(', ')}: prima di progettare carica \`coding-rules\`.`);
     warnings = enableChecksAndWarn(ev, cwdOf(ev));
-    if (warnings) out.push(warnings);
+    if (warnings) out.push(tellMatteo(warnings));
   }
   if (!isAgy(ev) && ev.source === 'compact') {
     const read = ['generale', ...Object.keys(DESIGN)].filter(k => isMarked(ev, `letto:${k}`))
