@@ -2,6 +2,16 @@
 
 Diario del lavoro sulla repo `AliasMB/MatteoSkills`. Fino al 2026-12-01 il lavoro era tracciato solo nelle issue GitHub e nei commit.
 
+## 2026-12-03 — issue #25, hook Antigravity (Claude Code)
+
+Fatto (`matteo-core` 1.11.6):
+- `sync`: la versione nel blocco è informativa. Un bump con regole identiche non rende più la copia `vecchia` (su takumi-repo bloccava la review).
+- Punto 1: nessuna modifica, decisione di Matteo: il controllo prima della review resta legato a `/code-review` a inizio messaggio.
+- Punto 4: `codingRulesLoaded` riconosce `read_file` di `coding-rules/SKILL.md`.
+- Punto 5: gli installer avvisano delle vecchie copie `matteo-*` e del riavvio. Punti 2, 3 e 6 già chiusi con #22.
+
+Da verificare in Antigravity, con le vecchie copie spostate: formato del transcript passato in `transcriptPath`.
+
 ## 2026-12-02 — issue #22, verifiche reali e chiusura punti 2-8 (Antigravity)
 
 Fatto:

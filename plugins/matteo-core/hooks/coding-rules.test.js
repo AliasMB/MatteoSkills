@@ -146,7 +146,7 @@ function gitRepo() {
 function syncWrite(repo) { execFileSync('python', [SYNC, repo]); }
 function makeOld(repo) {
   const p = path.join(repo, 'CODING_STANDARDS.md');
-  fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/versione: \S+/, 'versione: 0.0.0'));
+  fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/skill: \S+/, 'skill: altra:skill'));
 }
 function hook(event) { const out = run(event); return out ? JSON.parse(out) : null; }
 const skill = (repo, name) => hook({ hook_event_name: 'PreToolUse', session_id: 'r', tool_name: 'Skill',
@@ -431,4 +431,24 @@ test('Antigravity PreInvocation: prompt normale, altra slash skill o fuori da gi
   assert.deepStrictEqual(agyPrompt(repo, 'fai la code-review dopo'), {});
   assert.deepStrictEqual(agyPrompt(repo, '/tdd'), {});
   assert.deepStrictEqual(agyPrompt(mkdir(), '/code-review'), {});
+});
+
+function agyEditAfter(line, conversationId) {
+  const transcript = path.join(mkdir(), 'transcript.jsonl');
+  fs.writeFileSync(transcript, line + '\n');
+  hook({ hookEventName: 'PreToolUse', conversationId, workspacePaths: ['C:/repo'], transcriptPath: transcript,
+    toolCall: { id: 'tc1', name: 'edit_file', args: { Path: 'C:/repo/main.py' } } });
+  return agyPrompt('C:/repo', '', 1, conversationId);
+}
+
+// Righe nel formato dei log reali di Antigravity (percorso tra virgolette con escape doppio).
+const agyLog = name => JSON.stringify({ type: 'PLANNER_RESPONSE', tool_calls: [{ name,
+  args: { Path: JSON.stringify('H:\\AI_Projects\\MatteoSkills\\plugins\\matteo-core\\skills\\coding-rules\\SKILL.md') } }] });
+
+test('Antigravity PreToolUse: coding-rules/SKILL.md già letta -> regole non ripetute', () => {
+  assert.deepStrictEqual(agyEditAfter(agyLog('read_file'), 'agy-cr1'), {});
+});
+
+test('Antigravity PreToolUse: coding-rules/SKILL.md solo modificata -> regole inserite', () => {
+  assert.match(agyEditAfter(agyLog('edit_file'), 'agy-cr2').injectSteps[0].systemMessage.systemMessage, /^# Progettazione$/m);
 });

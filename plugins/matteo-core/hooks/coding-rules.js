@@ -88,7 +88,8 @@ function codingRulesLoaded(transcript) {
   let text;
   try { text = fs.readFileSync(transcript, 'utf8'); } catch { return false; }
   return /"skill"\s*:\s*"(?:[\w-]+:)?coding-rules"/.test(text)
-    || /<command-name>\/?(?:[\w-]+:)?coding-rules<\/command-name>/.test(text);
+    || /<command-name>\/?(?:[\w-]+:)?coding-rules<\/command-name>/.test(text)
+    || /"name"\s*:\s*"read_file"\s*,\s*"args"\s*:\s*\{[^}\n]*coding-rules[\\/]+SKILL\.md/.test(text); // Antigravity
 }
 
 // Radice git del percorso: la prima cartella che contiene `.git`, risalendo.

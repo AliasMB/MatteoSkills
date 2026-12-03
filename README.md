@@ -46,6 +46,8 @@ Oppure aggiungi a mano in `~/.gemini/config/plugins.json`:
 }
 ```
 
+Dopo l'installazione o lo spostamento dei plugin riavvia Antigravity: la sessione aperta usa ancora gli hook della vecchia cartella.
+
 Per aggiornare su Antigravity basta `git pull` dentro il clone locale. Se hai copie manuali precedenti in `~/.gemini/config/plugins/matteo-*`, rimuovile: la discovery globale in `~/.gemini/config/plugins/` ha precedenza su `plugins.json` e oscurerebbe gli aggiornamenti del clone.
 
 ## Come lavorano insieme a mattpocock-skills
