@@ -30,8 +30,15 @@ def read(path):
     return raw.replace('\r\n', '\n'), '\r\n' if '\r\n' in raw else '\n'
 
 
+MANIFESTS = (Path('.claude-plugin/plugin.json'), Path('.antigravity-plugin/plugin.json'), Path('plugin.json'))
+
+
 def version_of(root):
-    return json.loads((root / '.claude-plugin' / 'plugin.json').read_text(encoding='utf-8'))
+    for rel in MANIFESTS:
+        p = root / rel
+        if p.is_file():
+            return json.loads(p.read_text(encoding='utf-8'))
+    raise FileNotFoundError(root / '.claude-plugin' / 'plugin.json')
 
 
 def plugin_roots(plugin):

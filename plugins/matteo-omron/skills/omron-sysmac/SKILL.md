@@ -5,7 +5,7 @@ description: "Legge, cerca e confronta progetti Omron Sysmac Studio (NJ/NX) dall
 
 # Omron Sysmac — consultazione e scrittura progetti
 
-Script: `${CLAUDE_SKILL_DIR}/scripts/sysmac.py` (Python stdlib, lanciare con `python -I`). Sola lettura su `C:\OMRON\Data`.
+Script: `<SKILL_DIR>/scripts/sysmac.py` (Python stdlib, lanciare con `python -I`). Sola lettura su `C:\OMRON\Data`. `<SKILL_DIR>` è la cartella di questo `SKILL.md` (in Claude Code: "Base directory for this skill"). Lancia gli script con questo percorso assoluto: la shell parte dalla cartella del progetto, non da quella della skill.
 
 **Per scrivere un progetto o convertirne uno da CX-Programmer leggi `references/scrivere-progetto.md`.** In breve: si genera un XML IEC 61131-10 e Matteo lo importa da `Tools` > `IEC 61131-10 XML` > `Import`. Provato solo su logica a bit senza motion (NX1P2, 1.64): motion, EtherCAT, FB utente e il resto sono ancora da provare, e va detto a Matteo prima di usarli.
 
@@ -13,14 +13,14 @@ Script: `${CLAUDE_SKILL_DIR}/scripts/sysmac.py` (Python stdlib, lanciare con `py
 
 1. **Trova il progetto**
    ```
-   python -I ${CLAUDE_SKILL_DIR}/scripts/sysmac.py list <filtro>
+   python -I <SKILL_DIR>/scripts/sysmac.py list <filtro>
    ```
    Righe: GUID breve, data `.oem`, `APERTO` (lock attivo in Sysmac), sorgente (`SOL` = cache Solution, `VC:<cartella>` = repo version control), nome soluzione, CPU.
    Più versioni della stessa commessa: di solito la più recente / quella APERTA. Se non è ovvio quale versione intende Matteo, chiediglielo prima di analizzare.
 
 2. **Esporta** (rigenera sempre: è veloce e la cache cambia mentre Matteo lavora)
    ```
-   python -I .../sysmac.py export <guid8|percorso|filtro> [--out DIR] [--latest]
+   python -I <SKILL_DIR>/scripts/sysmac.py export <guid8|percorso|filtro> [--out DIR] [--latest]
    ```
    Default: `AI_Projects/OMRON/<num>_<cliente>/export_<versione>/`. Sovrascrive solo cartelle già generate dallo script (riconosciute da `manifest.json`).
 
@@ -77,9 +77,9 @@ R12 // commento rete
 ## Confronto versioni
 
 ```
-python -I .../sysmac.py export <guidA> --out <dirA>
-python -I .../sysmac.py export <guidB> --out <dirB>
-python -I .../sysmac.py diff <dirA> <dirB>
+python -I <SKILL_DIR>/scripts/sysmac.py export <guidA> --out <dirA>
+python -I <SKILL_DIR>/scripts/sysmac.py export <guidB> --out <dirB>
+python -I <SKILL_DIR>/scripts/sysmac.py diff <dirA> <dirB>
 ```
 Confronta per entità (GUID stabili tra copie della stessa soluzione): elenca entità aggiunte/rimosse e il diff testuale dei soli file cambiati, con le reti già in forma di espressione.
 

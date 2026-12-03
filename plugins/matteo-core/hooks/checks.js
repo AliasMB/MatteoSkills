@@ -1,8 +1,9 @@
 // PostToolUse (Edit/Write/MultiEdit): lancia `checks.cmd --file <percorso>` dalla radice del repo git del file toccato.
-// Esito non zero: output su stderr e uscita 2, così l'LLM lo riceve come errore da correggere.
+// Esito non zero: su Claude Code output su stderr e uscita 2; su Antigravity accoda per PreInvocation, stdout {} e uscita 0.
 // Nessun repo git o nessun checks.cmd: esce 0 senza lanciare niente.
 const fs = require('fs'), path = require('path');
 const { spawnSync } = require('child_process');
+const { isAgy, cwdOf, toolFileOf, enqueueAgy } = require('./agy');
 
 // Radice del repo: prima cartella risalendo che contiene `.git` (cartella, o file nei worktree).
 function gitRoot(dir) {
@@ -14,15 +15,26 @@ function gitRoot(dir) {
 
 let ev;
 try { ev = JSON.parse(fs.readFileSync(0, 'utf8')); } catch { process.exit(0); }
-const rel = ev.tool_input && ev.tool_input.file_path;
-if (!rel) process.exit(0);
-const file = path.resolve(ev.cwd || process.cwd(), rel);
-const root = gitRoot(path.dirname(file));
-const script = root && path.join(root, 'checks.cmd');
-if (!script || !fs.existsSync(script)) process.exit(0);
+const agy = isAgy(ev);
+const ok = () => { if (agy) process.stdout.write('{}'); process.exit(0); };
+try {
+  const rel = toolFileOf(ev);
+  if (!rel) ok();
+  const file = path.resolve(cwdOf(ev), rel);
+  const root = gitRoot(path.dirname(file));
+  const script = root && path.join(root, 'checks.cmd');
+  if (!script || !fs.existsSync(script)) ok();
 
-// .cmd richiede la shell; con /s cmd toglie solo le virgolette esterne, i percorsi con spazi restano quotati.
-const r = spawnSync(`"${script}" --file "${file}"`, { cwd: root, shell: true, encoding: 'utf8', timeout: 120000 });
-if (r.status === 0) process.exit(0);
-process.stderr.write(`checks.cmd fallito su ${file} (uscita ${r.status}):\n${r.stdout || ''}${r.stderr || ''}${r.error ? r.error.message : ''}`);
-process.exit(2);
+  // .cmd richiede la shell; con /s cmd toglie solo le virgolette esterne, i percorsi con spazi restano quotati.
+  const r = spawnSync(`"${script}" --file "${file}"`, { cwd: root, shell: true, encoding: 'utf8', timeout: 120000 });
+  if (r.status === 0) ok();
+  const msg = `checks.cmd fallito su ${file} (uscita ${r.status}):\n${r.stdout || ''}${r.stderr || ''}${r.error ? r.error.message : ''}`;
+  if (agy) {
+    enqueueAgy(ev, msg);
+    ok();
+  }
+  process.stderr.write(msg);
+  process.exit(2);
+} catch {
+  ok();
+}

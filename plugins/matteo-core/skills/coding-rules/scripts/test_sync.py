@@ -199,6 +199,23 @@ class Sync(unittest.TestCase):
         self.run_sync()
         self.assertTrue((self.repo / 'docs' / 'standards' / 'twincat-st.md').is_file())
 
+    def test_manifest_precedenza_claude_e_fallback(self):
+        self.write(self.beckhoff / '.antigravity-plugin' / 'plugin.json',
+                   json.dumps({'name': 'matteo-beckhoff', 'version': '2.5.0'}))
+        self.write(self.beckhoff / 'plugin.json',
+                   json.dumps({'name': 'matteo-beckhoff', 'version': '3.0.0'}))
+        r = self.run_sync()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn('versione: 2.0.0', self.text('docs/standards/twincat-st.md'))
+
+        (self.beckhoff / '.claude-plugin' / 'plugin.json').unlink()
+        self.run_sync()
+        self.assertIn('versione: 2.5.0', self.text('docs/standards/twincat-st.md'))
+
+        (self.beckhoff / '.antigravity-plugin' / 'plugin.json').unlink()
+        self.run_sync()
+        self.assertIn('versione: 3.0.0', self.text('docs/standards/twincat-st.md'))
+
 
 if __name__ == '__main__':
     unittest.main()

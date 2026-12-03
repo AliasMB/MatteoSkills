@@ -5,7 +5,7 @@ description: "Regole ST/ExST e procedura di verifica per Beckhoff TwinCAT 3. Usa
 
 # TwinCAT 3 — ST/ExST e HMI
 
-Leggi il riferimento adatto prima di scrivere codice o avviare un collaudo. I file sono in `${CLAUDE_SKILL_DIR}/references/`.
+Leggi il riferimento adatto prima di scrivere codice o avviare un collaudo. I file sono in `references/` (nella cartella di questa skill).
 
 | Quando | Leggi |
 |---|---|

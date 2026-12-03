@@ -4,13 +4,22 @@
 cd "$(git rev-parse --show-toplevel)" || exit 1
 fail=0
 
-# 1. Ogni plugin con file in stage deve avere plugin.json in stage con "version" cambiata.
+# 1. Ogni plugin con file in stage deve avere plugin.json in stage con "version" cambiata
+#    e non lasciare .antigravity-plugin/plugin.json modificato fuori dallo stage.
 for p in $(git diff --cached --name-only | sed -n 's#^plugins/\([^/]*\)/.*#\1#p' | sort -u); do
   if ! git diff --cached -U0 -- "plugins/$p/.claude-plugin/plugin.json" | grep -q '^+.*"version"'; then
     echo "pre-commit: plugins/$p modificato senza bump di version in plugins/$p/.claude-plugin/plugin.json" >&2
     fail=1
   fi
+  if [ -n "$(git diff --name-only -- "plugins/$p/.antigravity-plugin/plugin.json")" ]; then
+    echo "pre-commit: plugins/$p/.antigravity-plugin/plugin.json modificato ma non in stage" >&2
+    fail=1
+  fi
 done
+
+# 1b. Manifest Antigravity allineati e hooks.json valido.
+node scripts/sync-manifests.js --check || { echo "pre-commit: manifest Antigravity non allineati (lancia node scripts/sync-manifests.js)" >&2; fail=1; }
+node -e "JSON.parse(require('fs').readFileSync('plugins/matteo-core/hooks.json','utf8'))" >/dev/null 2>&1 || { echo "pre-commit: plugins/matteo-core/hooks.json non è JSON valido" >&2; fail=1; }
 
 # 2. Validate del marketplace e dei plugin.
 if command -v claude >/dev/null 2>&1; then
@@ -21,7 +30,7 @@ fi
 
 # 3. Test unitari degli script.
 PY=python; command -v python >/dev/null 2>&1 || PY="py -3"
-node --test plugins/matteo-core/hooks/*.test.js >/dev/null 2>&1 || { echo "pre-commit: test degli hook falliti (node --test plugins/matteo-core/hooks/*.test.js)" >&2; fail=1; }
+node --test plugins/matteo-core/hooks/*.test.js scripts/sync-manifests.test.js >/dev/null 2>&1 || { echo "pre-commit: test JS falliti" >&2; fail=1; }
 for t in plugins/matteo-core/skills/coding-rules/scripts/test_sync.py plugins/matteo-core/skills/activity-log/scripts/test_estrazione.py; do
   $PY "$t" >/dev/null 2>&1 || { echo "pre-commit: $t fallito" >&2; fail=1; }
 done

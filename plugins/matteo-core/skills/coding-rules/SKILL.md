@@ -25,11 +25,11 @@ Carica solo l'anello del passo in corso.
 | 5 | Dopo la review | Matteo, solo modifiche rischiose | resoconto della review |
 | Retro | Chiusura | `/mattpocock-skills:retro` + riga di miglioramento continuo in matteo-habits | Matteo; l'LLM la propone |
 
-I file di regole sono in `${CLAUDE_SKILL_DIR}/references/`: `progettazione.md` (progettazione) e `review.md` (sorgente di `CODING_STANDARDS.md`).
+I file di regole sono in `references/` (nella cartella di questa skill): `progettazione.md` (progettazione) e `review.md` (sorgente di `CODING_STANDARDS.md`).
 
 ## Copia nel repo
 
-`python ${CLAUDE_SKILL_DIR}/scripts/sync.py <repo>` scrive `CODING_STANDARDS.md` (da `review.md`) e `docs/standards/<linguaggio>.md` (dal file di review del linguaggio, es. `twincat-st` → `review-plc.md`) nel Blocco generato tra `<!-- coding-rules:start -->` e `<!-- coding-rules:end -->`. Le Regole del repo fuori dal blocco non si toccano. Con `--check` non scrive niente.
+`python <SKILL_DIR>/scripts/sync.py <repo>` scrive `CODING_STANDARDS.md` (da `review.md`) e `docs/standards/<linguaggio>.md` (dal file di review del linguaggio, es. `twincat-st` → `review-plc.md`) nel Blocco generato tra `<!-- coding-rules:start -->` e `<!-- coding-rules:end -->`. Le Regole del repo fuori dal blocco non si toccano. Con `--check` non scrive niente. `<SKILL_DIR>` è la cartella di questo `SKILL.md` (in Claude Code: "Base directory for this skill"). Lancia gli script con questo percorso assoluto: la shell parte dalla cartella del progetto, non da quella della skill.
 
 | Esito | Uscita | Cosa fai |
 |---|---|---|
@@ -37,7 +37,7 @@ I file di regole sono in `${CLAUDE_SKILL_DIR}/references/`: `progettazione.md` (
 | `mancante`, `vecchia` | 3, 4 | lancia `sync`, mostra il diff a Matteo, commit solo con il suo ok |
 | `modificata a mano`, `senza marcatori` | 5, 6 | non sovrascrivere: mostra il file a Matteo e proponi dove spostare il contenuto |
 
-I linguaggi vengono dalle estensioni (tabella in `${CLAUDE_SKILL_DIR}/scripts/languages.json`, condivisa con gli hook). Per correggerli scrivi fuori dal blocco di `CODING_STANDARDS.md` una riga `coding-rules linguaggi: twincat-st, scl`. Un linguaggio senza file di review dà `RIFERIMENTO MANCANTE`: `mattpocock-skills:code-review` parte lo stesso. Proponi a Matteo di aggiungere il linguaggio e, dopo il suo sì, segui la procedura sotto.
+I linguaggi vengono dalle estensioni (tabella in `scripts/languages.json` nella cartella di questa skill, condivisa con gli hook). Per correggerli scrivi fuori dal blocco di `CODING_STANDARDS.md` una riga `coding-rules linguaggi: twincat-st, scl`. Un linguaggio senza file di review dà `RIFERIMENTO MANCANTE`: `mattpocock-skills:code-review` parte lo stesso. Proponi a Matteo di aggiungere il linguaggio e, dopo il suo sì, segui la procedura sotto.
 
 Nel blocco di `CODING_STANDARDS.md` `sync` scrive anche la sezione "Regole di progettazione da verificare": `matteo-core:coding-rules/progettazione.md` e il file `design` di ogni linguaggio del repo (es. `matteo-beckhoff:twincat-st/progettazione-plc.md`), come nomi logici `plugin:skill/file`, mai percorsi. Un cambio dell'elenco rende la copia `vecchia`. Chi legge il file senza i plugin di Matteo vede solo i nomi.
 
@@ -47,11 +47,11 @@ Gli hook di `matteo-core` lanciano `sync --check` alla prima modifica di codice 
 
 Costruisci la stessa struttura di `twincat-st`. Esempio per un linguaggio `<x>` con skill `<skill>` nel plugin `<plugin>`:
 
-1. `${CLAUDE_SKILL_DIR}/scripts/languages.json`: voce `<x>` con le estensioni (`"ext"`), se manca.
+1. `scripts/languages.json`: voce `<x>` con le estensioni (`"ext"`), se manca.
 2. `<skill>/references/progettazione-<x>.md`: regole di progettazione del linguaggio. Prima riga: "Si leggono dopo `progettazione.md` di `coding-rules`".
 3. `<skill>/references/review-<x>.md`: regole di review. Prima riga: "Sorgente di `docs/standards/<x>.md` nel repo".
 4. `<skill>/SKILL.md`: due righe di catena, "Prima di progettare: skill `coding-rules`, poi `progettazione-<x>.md`" e "Review: `review-<x>.md`, sorgente di `docs/standards/<x>.md` nel repo (lo scrive `sync` di `coding-rules`)".
-5. `${CLAUDE_SKILL_DIR}/scripts/languages.json`: voci `"design": ["<plugin>", "<skill>", "progettazione-<x>.md"]` e `"review": ["<plugin>", "<skill>", "review-<x>.md"]`.
+5. `scripts/languages.json`: voci `"design": ["<plugin>", "<skill>", "progettazione-<x>.md"]` e `"review": ["<plugin>", "<skill>", "review-<x>.md"]`.
 6. Bump di `version` in `plugin.json` di ogni plugin toccato, `claude plugin validate .`, commit.
 7. Nel repo di lavoro: `sync`, diff a Matteo, commit solo con il suo ok.
 

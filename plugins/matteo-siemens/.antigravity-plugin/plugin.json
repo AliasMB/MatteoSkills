@@ -1,0 +1,8 @@
+{
+  "name": "matteo-siemens",
+  "version": "1.2.0",
+  "description": "Siemens TIA Portal: blocchi SCL standard e safety; server MCP con estensioni HMI WinCC Unified (installazione e uso).",
+  "author": {
+    "name": "Matteo Ballan"
+  }
+}

@@ -10,6 +10,7 @@
 //   l'hook inserisce i percorsi dei file di progettazione elencati in CODING_STANDARDS.md.
 const fs = require('fs'), os = require('os'), path = require('path');
 const { spawnSync } = require('child_process');
+const { isAgy, cwdOf, toolFileOf, enqueueAgy, drainAgy, agyMessage } = require('./agy');
 
 const ROOT = path.join(__dirname, '..');
 const SCRIPTS = path.join(ROOT, 'skills', 'coding-rules', 'scripts');
@@ -121,21 +122,40 @@ function syncAction(repo, r) {
   return `${r.text}. ${r.code ? act : ''}`.trim();
 }
 
+function emitContext(ev, text) {
+  if (isAgy(ev)) {
+    process.stdout.write(JSON.stringify(agyMessage(text)));
+  } else if (text) {
+    process.stdout.write(JSON.stringify({ hookSpecificOutput: {
+      hookEventName: ev.hook_event_name, additionalContext: text } }));
+  }
+}
+
 function preToolUse(ev) {
-  if (ev.tool_name === 'Skill') return codeReview(ev, ev.tool_input && ev.tool_input.skill);
-  const file = ev.tool_input && ev.tool_input.file_path;
+  const agy = isAgy(ev);
+  const toolName = (ev.toolCall && ev.toolCall.name) || ev.tool_name;
+  const toolInput = (ev.toolCall && ev.toolCall.args) || ev.tool_input || {};
+  if (!agy && toolName === 'Skill') return codeReview(ev, toolInput.skill);
+  const file = toolFileOf(ev);
   const lang = file && langOf(file);
-  if (!lang) return;
-  const state = path.join(os.tmpdir(), `matteo-coding-rules-${String(ev.session_id).replace(/[^\w-]/g, '_')}.json`);
+  if (!lang) {
+    if (agy) process.stdout.write(JSON.stringify({ decision: 'allow' }));
+    return;
+  }
+  const sessionId = ev.conversationId || ev.session_id;
+  const state = path.join(os.tmpdir(), `matteo-coding-rules-${String(sessionId).replace(/[^\w-]/g, '_')}.json`);
   let done = [];
   try { done = JSON.parse(fs.readFileSync(state, 'utf8')); } catch {}
-  const repo = gitRoot(path.dirname(path.resolve(ev.cwd || process.cwd(), file)));
+  const repo = gitRoot(path.dirname(path.resolve(cwdOf(ev), file)));
   const todo = ['generale', ...(DESIGN[lang] ? [lang] : []), ...(repo ? [`sync:${repo}`] : [])].filter(k => !done.includes(k));
-  if (!todo.length) return;
+  if (!todo.length) {
+    if (agy) process.stdout.write(JSON.stringify({ decision: 'allow' }));
+    return;
+  }
   fs.writeFileSync(state, JSON.stringify([...done, ...todo]));
   const out = [];
   const rules = todo.filter(k => !k.startsWith('sync:'));
-  if (rules.length && !codingRulesLoaded(ev.transcript_path)) {
+  if (rules.length && !codingRulesLoaded(ev.transcriptPath || ev.transcript_path)) {
     out.push(`Prima modifica di codice ${lang} nella sessione: regole di progettazione (mappa completa nella skill \`coding-rules\`).`);
     out.push(...rules.map(k => {
       const [plugin, skill, name] = k === 'generale' ? ['matteo-core', 'coding-rules', 'progettazione.md'] : DESIGN[k];
@@ -144,8 +164,13 @@ function preToolUse(ev) {
     }));
   }
   if (todo.includes(`sync:${repo}`)) out.push(`Copia delle regole nel repo (sync --check): ${syncAction(repo, syncCheck(repo))}`);
-  if (out.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: {
-    hookEventName: 'PreToolUse', additionalContext: out.join('\n\n') } }));
+  if (agy) {
+    if (out.length) enqueueAgy(ev, out.join('\n\n'));
+    process.stdout.write(JSON.stringify({ decision: 'allow' }));
+  } else if (out.length) {
+    process.stdout.write(JSON.stringify({ hookSpecificOutput: {
+      hookEventName: 'PreToolUse', additionalContext: out.join('\n\n') } }));
+  }
 }
 
 function block(ev, reason) {
@@ -155,11 +180,12 @@ function block(ev, reason) {
 }
 
 // Prima di code-review: quella di Claude Code o copia non aggiornata -> blocco con motivo e azione.
-function codeReview(ev, name) {
-  if (!/(^|:)code-review$/.test(String(name || ''))) return;
-  if (name === 'code-review') return block(ev, 'code-review di Claude Code bloccata: usa `mattpocock-skills:code-review`.');
-  const repo = gitRoot(ev.cwd || process.cwd());
-  if (!repo) return;
+function checkCodeReview(ev, name) {
+  const agy = isAgy(ev);
+  if (!/(^|:)code-review$/.test(String(name || ''))) return {};
+  if (!agy && name === 'code-review') return { blocked: 'code-review di Claude Code bloccata: usa `mattpocock-skills:code-review`.' };
+  const repo = gitRoot(cwdOf(ev));
+  if (!repo) return {};
   const r = syncCheck(repo);
   if (r.code === 0) {
     const files = designPaths(repo);
@@ -171,27 +197,54 @@ function codeReview(ev, name) {
       + 'questi file di progettazione, insieme ai file degli standard del repo. Passa i percorsi, non il testo: '
       + `il sotto-agente li legge da solo.\n${files.map(f => `- ${f}`).join('\n')}`);
     if (missing.length) ctx.push(`Riporta a Matteo nella review:\n${missing.join('\n')}`);
-    if (ctx.length) process.stdout.write(JSON.stringify({ hookSpecificOutput: {
-      hookEventName: ev.hook_event_name, additionalContext: ctx.join('\n\n') } }));
-    return;
+    return ctx.length ? { context: ctx.join('\n\n') } : {};
   }
   // Controllo non eseguito: non è una copia vecchia, code-review parte con l'avviso.
-  if (r.code === null) return process.stdout.write(JSON.stringify({ hookSpecificOutput: {
-    hookEventName: ev.hook_event_name, additionalContext: `Prima di code-review: ${syncAction(repo, r)}` } }));
-  block(ev, `code-review bloccata: copia delle regole nel repo non aggiornata. ${syncAction(repo, r)}`);
+  if (r.code === null) return { context: `Prima di code-review: ${syncAction(repo, r)}` };
+  return { blocked: `code-review bloccata: copia delle regole nel repo non aggiornata. ${syncAction(repo, r)}` };
+}
+
+function codeReview(ev, name) {
+  const res = checkCodeReview(ev, name);
+  if (res.blocked) return block(ev, res.blocked);
+  if (res.context) emitContext(ev, res.context);
+}
+
+function preInvocation(ev) {
+  const isFirst = ev.invocationNum === 0 || ev.invocationNum === undefined;
+  const m = isFirst ? /^\s*\/(\S+)/.exec(ev.lastUserInput || '') : null;
+  const res = m ? checkCodeReview(ev, m[1]) : {};
+  if (res.blocked) {
+    return process.stdout.write(JSON.stringify({
+      injectSteps: [{ errorMessage: { userMessage: res.blocked } }],
+      terminationBehavior: 'terminate',
+    }));
+  }
+  const msgs = drainAgy(ev);
+  if (res.context) msgs.push(res.context);
+  emitContext(ev, msgs.join('\n\n'));
 }
 
 function sessionStart(ev) {
-  const langs = langsIn(ev.cwd || process.cwd());
-  if (langs.length) process.stdout.write(`Repo con codice ${langs.join(', ')}: prima di progettare carica \`coding-rules\`.\n`);
+  const langs = langsIn(cwdOf(ev));
+  const msg = langs.length ? `Repo con codice ${langs.join(', ')}: prima di progettare carica \`coding-rules\`.\n` : '';
+  if (isAgy(ev)) emitContext(ev, msg);
+  else if (msg) process.stdout.write(msg);
 }
 
+let ev = null;
 try {
-  const ev = JSON.parse(fs.readFileSync(0, 'utf8'));
-  if (ev.hook_event_name === 'SessionStart') sessionStart(ev);
-  else if (ev.hook_event_name === 'PreToolUse') preToolUse(ev);
-  else if (ev.hook_event_name === 'UserPromptSubmit') {
+  ev = JSON.parse(fs.readFileSync(0, 'utf8'));
+  const eventName = ev.hookEventName || ev.hook_event_name;
+  if (eventName === 'SessionStart') sessionStart(ev);
+  else if (eventName === 'PreToolUse') preToolUse(ev);
+  else if (eventName === 'PreInvocation') preInvocation(ev);
+  else if (eventName === 'UserPromptSubmit') {
     const m = /^\s*\/(\S+)/.exec(ev.prompt || '');
     if (m) codeReview(ev, m[1]);
   }
-} catch {} // un hook di contesto non deve mai bloccare la sessione
+} catch {
+  if (isAgy(ev)) {
+    process.stdout.write(JSON.stringify(ev.hookEventName === 'PreToolUse' ? { decision: 'allow' } : {}));
+  }
+} // un hook di contesto non deve mai bloccare la sessione
