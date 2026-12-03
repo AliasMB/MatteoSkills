@@ -55,7 +55,7 @@ Il flusso di lavoro è quello di mattpocock-skills: `/to-spec` → `/to-tickets`
 | Momento | Chi scatta | Cosa fa |
 |---|---|---|
 | Apertura sessione | `inject.js`, `coding-rules.js` (`SessionStart`) | inserisce `matteo-habits.md`; una riga se la cartella di lavoro contiene codice |
-| Prima modifica di un file di codice nella sessione | `coding-rules.js` (`PreToolUse` `Edit`/`Write` o `edit_file`/`write_file`) | inserisce `progettazione.md` + il file di progettazione del linguaggio (es. `progettazione-plc.md`), se `coding-rules` non è già caricata; nel repo git lancia `sync --check` e riporta l'esito |
+| Prima modifica di un file di codice nella sessione | `coding-rules.js` (`PreToolUse` `Edit`/`Write` o `edit_file`/`write_file`) | inserisce `progettazione.md` + il file di progettazione del linguaggio (es. `progettazione-plc.md`), se `coding-rules` non è già caricata; nel repo git lancia `sync --check` e riporta l'esito. Su Antigravity il testo arriva all'LLM dopo la modifica, alla `PreInvocation` successiva |
 | Dopo ogni modifica | `checks.js` (`PostToolUse` `Edit`/`Write` o `edit_file`/`write_file`) | lancia `checks.cmd --file <file>` del repo, se esiste; un errore torna all'LLM |
 | Prima di `mattpocock-skills:code-review` (tool Skill o comando `/`; su Antigravity `/code-review`; quella built-in di Claude Code è sempre bloccata) | `coding-rules.js` (`PreToolUse` Skill, `UserPromptSubmit` / `PreInvocation`) | `sync --check`: copia non `aggiornata` → review bloccata con motivo e azione; copia `aggiornata` → inserisce i percorsi dei file di progettazione da passare al sotto-agente Standards |
 
