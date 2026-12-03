@@ -246,3 +246,4 @@ Prova dal vivo #31 da riga di comando (Claude Code 2.1.335, Haiku): passata per 
 - Su richiesta di Matteo il messaggio di attivazione del pre-commit è in linguaggio semplice e spiega a cosa serve (`matteo-core` 1.12.3). Il messaggio resta: esce solo quando l'hook attiva.
 - Messaggio di attivazione del pre-commit accorciato su richiesta di Matteo (`matteo-core` 1.12.4).
 - Altri casi pre-commit dal vivo (#31, CLI, Haiku, commit `c719d63`): repo di altri, `core.hooksPath` altrove, hook in `.git/hooks`, senza pre-commit, senza `checks.cmd`, cartella non git. Tutti passati: avviso riportato nella prima risposta, `core.hooksPath` non cambiato. Con questo la #31 è completa; resta la #32.
+- Esiti finali pubblicati nel ticket #31; materiale e conversazioni di prova cancellati.
