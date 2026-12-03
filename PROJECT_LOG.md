@@ -247,3 +247,4 @@ Prova dal vivo #31 da riga di comando (Claude Code 2.1.335, Haiku): passata per 
 - Messaggio di attivazione del pre-commit accorciato su richiesta di Matteo (`matteo-core` 1.12.4).
 - Altri casi pre-commit dal vivo (#31, CLI, Haiku, commit `c719d63`): repo di altri, `core.hooksPath` altrove, hook in `.git/hooks`, senza pre-commit, senza `checks.cmd`, cartella non git. Tutti passati: avviso riportato nella prima risposta, `core.hooksPath` non cambiato. Con questo la #31 è completa; resta la #32.
 - Esiti finali pubblicati nel ticket #31; materiale e conversazioni di prova cancellati.
+- Passaggio di consegne per Antigravity pubblicato nella #32. Il commit `cab4c68` citato lì ha lo stesso codice della punta del ramo: dopo cambia solo questo log.
