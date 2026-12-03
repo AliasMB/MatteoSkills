@@ -108,6 +108,7 @@ function mark(ev, key) {
 
 // Chiave -> [plugin, skill, file]: 'generale' oppure un linguaggio.
 const ruleOf = key => key === 'generale' ? ['matteo-core', 'coding-rules', 'progettazione.md'] : DESIGN[key];
+const rulePath = key => designFile(...ruleOf(key));
 const missingRule = name => `RIFERIMENTO MANCANTE: ${name} (cercato da hook coding-rules di matteo-core)`;
 const normPath = p => path.resolve(p).replace(/\\/g, '/').toLowerCase();
 
@@ -115,7 +116,7 @@ const normPath = p => path.resolve(p).replace(/\\/g, '/').toLowerCase();
 function isRuleFile(key, file) {
   const [plugin, skill, name] = ruleOf(key);
   const read = normPath(file);
-  const p = designFile(plugin, skill, name);
+  const p = rulePath(key);
   if (p && read === normPath(p)) return true;
   const esc = t => t.toLowerCase().replace(/[.]/g, '\\.');
   return new RegExp(`/${esc(plugin)}/([^/]+/)?skills/${esc(skill)}/references/${esc(name)}$`).test(read);
@@ -178,7 +179,7 @@ const HOOKS_DIR = '.githooks';
 const ASK = `Chiedi conferma a Matteo prima di lanciare \`git config core.hooksPath ${HOOKS_DIR}\`.`;
 
 // Avviso sul pre-commit, o null se parte. Nei repo di AliasMB lo attiva.
-function preCommitWarning(root) {
+function enablePreCommit(root) {
   const hp = git(root, 'config', '--type=path', '--get', 'core.hooksPath');
   if (!hp.ok && !hp.absent) return `Pre-commit non controllato in ${root}: ${hp.err}`;
   const elsewhere = hp.out && normPath(path.resolve(root, hp.out)) !== normPath(path.join(root, HOOKS_DIR));
@@ -193,7 +194,7 @@ function preCommitWarning(root) {
   const origin = git(root, 'config', '--get', 'remote.origin.url').out;
   if (!/^(https:\/\/([^@/]+@)?github\.com\/|(ssh:\/\/)?git@github\.com[:/])AliasMB\//i.test(origin))
     return `${off}: il repo non risulta di AliasMB, non l'ho attivato. ${ASK}`;
-  // Impostare core.hooksPath spegnerebbe gli hook che stanno in .git/hooks.
+  // ! Impostare core.hooksPath spegnerebbe gli hook che stanno in .git/hooks.
   const dir = git(root, 'rev-parse', '--git-path', 'hooks');
   let active = [];
   try { active = fs.readdirSync(path.resolve(root, dir.out)).filter(f => !f.endsWith('.sample')); } catch {}
@@ -203,14 +204,14 @@ function preCommitWarning(root) {
 }
 
 // Avvisi sui controlli che non partono, una volta per sessione (di tutti gli agenti) e per repo.
-function checksWarnings(ev, dir) {
+function enableChecksAndWarn(ev, dir) {
   const session = { ...ev, agent_id: undefined };
   const root = gitRoot(dir);
   const key = `avvisi:${root || ''}`;
   if (isMarked(session, key)) return '';
   mark(session, key);
   if (!root) return `${dir} non è un repo git: i controlli al commit non partiranno.`;
-  const out = [preCommitWarning(root)];
+  const out = [enablePreCommit(root)];
   if (!fs.existsSync(path.join(root, 'checks.cmd'))) out.push(`Repo senza checks.cmd (${root}): dopo le modifiche non parte nessun controllo.`);
   return out.filter(Boolean).join('\n');
 }
@@ -238,7 +239,7 @@ function preToolUse(ev) {
   }
   const dir = path.dirname(path.resolve(cwdOf(ev), file));
   const repo = gitRoot(dir);
-  const warnings = checksWarnings(ev, dir);
+  const warnings = enableChecksAndWarn(ev, dir);
   const keys = ['generale', ...(DESIGN[lang] ? [lang] : [])];
   const syncLine = () => {
     if (!repo || isMarked(ev, `sync:${repo}`)) return [];
@@ -257,7 +258,7 @@ function preToolUseAgy(ev, lang, keys, syncLine, warnings) {
   if (todo.length && !codingRulesLoaded(ev.transcriptPath)) {
     out.push(`Prima modifica di codice ${lang} nella sessione: regole di progettazione (mappa completa nella skill \`coding-rules\`).`);
     out.push(...todo.map(k => {
-      const p = designFile(...ruleOf(k));
+      const p = rulePath(k);
       return p ? fs.readFileSync(p, 'utf8') : missingRule(ruleOf(k)[2]);
     }));
   }
@@ -270,14 +271,14 @@ function preToolUseAgy(ev, lang, keys, syncLine, warnings) {
 // Claude: nega finché l'agente non ha letto i file. Se lo stato non è scrivibile `mark` fallisce e la modifica passa.
 function preToolUseClaude(ev, lang, keys, syncLine, warnings) {
   const todo = keys.filter(k => !isMarked(ev, `letto:${k}`));
-  const paths = todo.map(k => designFile(...ruleOf(k))).filter(Boolean);
+  const paths = todo.map(k => rulePath(k)).filter(Boolean);
   const out = [];
   if (paths.length) {
     mark(ev, 'bloccato');
     out.push(`Modifica di codice ${lang} bloccata: prima leggi questi file di regole con Read, per intero (senza offset né limit), poi ripeti la modifica.\n${paths.map(p => `- ${p}`).join('\n')}`);
     if (todo.includes('generale')) out.push(mapText());
   }
-  for (const k of todo.filter(k => !designFile(...ruleOf(k)) && !isMarked(ev, `mancante:${k}`))) {
+  for (const k of todo.filter(k => !rulePath(k) && !isMarked(ev, `mancante:${k}`))) {
     mark(ev, `mancante:${k}`);
     out.push(missingRule(ruleOf(k)[2]));
   }
@@ -384,12 +385,12 @@ function sessionStart(ev) {
   let warnings = '';
   if (langs.length) {
     out.push(`Repo con codice ${langs.join(', ')}: prima di progettare carica \`coding-rules\`.`);
-    warnings = checksWarnings(ev, cwdOf(ev));
+    warnings = enableChecksAndWarn(ev, cwdOf(ev));
     if (warnings) out.push(warnings);
   }
   if (!isAgy(ev) && ev.source === 'compact') {
     const read = ['generale', ...Object.keys(DESIGN)].filter(k => isMarked(ev, `letto:${k}`))
-      .map(k => designFile(...ruleOf(k))).filter(Boolean);
+      .map(k => rulePath(k)).filter(Boolean);
     out.push('Avvisa Matteo: la sessione è stata compattata e le regole di codice lette prima possono essere andate perse. '
       + 'Chiedigli se rileggerle; se dice sì, rileggi i file con Read.'
       + (read.length ? ` File letti prima:\n${read.map(p => `- ${p}`).join('\n')}` : ''));

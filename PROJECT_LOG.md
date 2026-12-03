@@ -236,3 +236,6 @@ Fatto, branch `feat/regole-ogni-agente-27`, non pushato:
 
 Da verificare prima di unire:
 - #31 (prova dal vivo in Claude, app desktop, compattazione a mano) e #32 (Antigravity).
+
+Review (2026-12-03): Standards, una violazione corretta (commento senza `!`) e pulizie di nomi e ripetizioni, `matteo-core` 1.12.1. Spec, nessun requisito mancante oltre alla scelta sopra; per le cartelle non git l'avviso esce una volta per sessione, non per cartella. Non rifatta dopo le correzioni.
+Prova dal vivo #31 da riga di comando (Claude Code 2.1.335, Haiku): passata per agente principale, sotto-agente, review con percorso errato, attivazione pre-commit. Mancano app desktop, compattazione a mano, `/` e gli altri casi pre-commit.
