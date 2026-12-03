@@ -30,7 +30,7 @@ fi
 
 # 3. Test unitari degli script.
 PY=python; command -v python >/dev/null 2>&1 || PY="py -3"
-node --test plugins/matteo-core/hooks/*.test.js scripts/sync-manifests.test.js >/dev/null 2>&1 || { echo "pre-commit: test JS falliti" >&2; fail=1; }
+node --test plugins/matteo-core/hooks/*.test.js scripts/sync-manifests.test.js scripts/install-antigravity.test.js >/dev/null 2>&1 || { echo "pre-commit: test JS falliti" >&2; fail=1; }
 for t in plugins/matteo-core/skills/coding-rules/scripts/test_sync.py plugins/matteo-core/skills/activity-log/scripts/test_estrazione.py; do
   $PY "$t" >/dev/null 2>&1 || { echo "pre-commit: $t fallito" >&2; fail=1; }
 done

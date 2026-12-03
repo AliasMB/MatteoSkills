@@ -23,7 +23,7 @@ Installa allo stesso modo gli altri plugin (`matteo-siemens@matteo-skills`, `mat
 
 ### Google Antigravity
 
-Clona il repository in locale e registra `<clone>/plugins` in `~/.gemini/config/plugins.json`. Tutti e 5 i plugin si attivano globalmente senza symlink (funziona anche su Windows):
+Clona il repository in locale e lancia lo script di installazione: esegue `git fetch origin main` (senza toccare il branch corrente né il working tree del clone) e installa una copia pulita dei plugin `matteo-*` in `~/.gemini/config/plugins/` (rimuovendo anche eventuali vecchie registrazioni del clone da `~/.gemini/config/plugins.json`).
 
 - **Windows (PowerShell):**
   ```powershell
@@ -36,19 +36,9 @@ Clona il repository in locale e registra `<clone>/plugins` in `~/.gemini/config/
   ./MatteoSkills/scripts/install-antigravity.sh
   ```
 
-Oppure aggiungi a mano in `~/.gemini/config/plugins.json`:
+Dopo l'installazione o l'aggiornamento riavvia Antigravity: la sessione aperta usa ancora gli hook della versione precedente.
 
-```json
-{
-  "entries": [
-    { "path": "<percorso-clone-locale>/MatteoSkills/plugins" }
-  ]
-}
-```
-
-Dopo l'installazione o lo spostamento dei plugin riavvia Antigravity: la sessione aperta usa ancora gli hook della vecchia cartella.
-
-Per aggiornare su Antigravity basta `git pull` dentro il clone locale. Se hai copie manuali precedenti in `~/.gemini/config/plugins/matteo-*`, rimuovile: la discovery globale in `~/.gemini/config/plugins/` ha precedenza su `plugins.json` e oscurerebbe gli aggiornamenti del clone.
+Per aggiornare su Antigravity rilancia lo script di installazione (anche mentre il clone di lavoro è su un altro branch) e riavvia Antigravity.
 
 ## Come lavorano insieme a mattpocock-skills
 
