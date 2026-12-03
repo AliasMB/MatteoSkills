@@ -97,7 +97,7 @@ def span(text):
     return (s, e) if s >= 0 and e > s else None
 
 
-def status(text, skill, version, body):
+def status(text, skill, body):
     sp = span(text)
     if not sp:
         return 'senza marcatori'
@@ -107,7 +107,8 @@ def status(text, skill, version, body):
     m = HEAD.match(inner, 1) if inner.startswith('\n') else None
     if not m or sha(inner[m.end():]) != m.group(3):
         return 'modificata a mano'
-    if (m.group(1), m.group(2), inner[m.end():]) != (skill, version, body):
+    # ! La versione nel blocco è solo informativa: un bump del plugin con regole identiche non blocca la review.
+    if (m.group(1), inner[m.end():]) != (skill, body):
         return 'vecchia'
     return 'aggiornata'
 
@@ -158,7 +159,7 @@ def main(argv=None):
     for rel, skill, version, body in targets:
         path = repo / rel
         text, nl = read(path) if path.is_file() else ('', '\n')
-        st = status(text, skill, version, body) if path.is_file() else 'mancante'
+        st = status(text, skill, body) if path.is_file() else 'mancante'
         if not a.check and st in ('mancante', 'vecchia'):
             sp = span(text)
             new = text[:sp[0]] + block(skill, version, body) + text[sp[1] + len(END):] if sp \

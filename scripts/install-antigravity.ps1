@@ -4,6 +4,13 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Le copie in <config>/plugins hanno la precedenza su plugins.json: avvisa, non cancella.
+function Write-InstallNote {
+  $old = @(Get-ChildItem -Path (Join-Path (Split-Path -Parent $ConfigPath) 'plugins') -Filter 'matteo-*' -Directory -ErrorAction SilentlyContinue)
+  foreach ($d in $old) { Write-Output "ATTENZIONE: vecchia copia che nasconde il clone, spostala fuori dalla cartella plugins: $($d.FullName)" }
+  Write-Output 'Riavvia Antigravity per caricare plugin e hook.'
+}
+
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $pluginsDir = (Resolve-Path (Join-Path $repoRoot 'plugins')).Path
 
@@ -39,6 +46,7 @@ foreach ($e in $entries) {
 
 if ($already) {
   Write-Output "Gia registrato in ${ConfigPath}: $pluginsDir"
+  Write-InstallNote
   exit 0
 }
 
@@ -52,3 +60,4 @@ if ($null -ne $cfg.PSObject.Properties['entries']) {
 $json = $cfg | ConvertTo-Json -Depth 10
 [System.IO.File]::WriteAllText($ConfigPath, $json + "`n", [System.Text.UTF8Encoding]::new($false))
 Write-Output "Registrato in ${ConfigPath}: $pluginsDir"
+Write-InstallNote

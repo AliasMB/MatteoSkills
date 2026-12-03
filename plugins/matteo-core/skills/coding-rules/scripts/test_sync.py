@@ -35,6 +35,10 @@ class Sync(unittest.TestCase):
     def plugin(self, root, name, version):
         self.write(root / '.claude-plugin' / 'plugin.json', json.dumps({'name': name, 'version': version}))
 
+    def new_rules(self):
+        self.plugin(self.beckhoff, 'matteo-beckhoff', '2.1.0')
+        self.write(self.beckhoff / 'skills' / 'twincat-st' / 'references' / 'review-plc.md', '# Review PLC\n\naltra\n')
+
     def run_sync(self, *args):
         return subprocess.run([sys.executable, str(self.sync), str(self.repo), *args],
                               capture_output=True, text=True, encoding='utf-8')
@@ -71,18 +75,27 @@ class Sync(unittest.TestCase):
         self.run_sync()
         p = self.repo / 'CODING_STANDARDS.md'
         self.write(p, '# Regole del repo\n\ncompany MB\n\n' + self.text('CODING_STANDARDS.md') + '\nriga finale\n')
-        self.plugin(self.tmp / 'plugins' / 'matteo-core', 'matteo-core', '1.1.0')
+        core = self.tmp / 'plugins' / 'matteo-core'
+        self.plugin(core, 'matteo-core', '1.1.0')
+        self.write(core / 'skills' / 'coding-rules' / 'references' / 'review.md', '# Review\n\naltra regola\n')
         self.assertEqual(self.run_sync().returncode, 0)
         std = self.text('CODING_STANDARDS.md')
         self.assertTrue(std.startswith('# Regole del repo\n\ncompany MB\n\n<!-- coding-rules:start -->'))
         self.assertTrue(std.endswith('<!-- coding-rules:end -->\n\nriga finale\n'))
         self.assertIn('versione: 1.1.0', std)
 
-    def test_nuova_versione_skill_vecchia_poi_riscritto(self):
+    def test_nuova_versione_con_regole_identiche_resta_aggiornata(self):
         self.run_sync()
         self.plugin(self.beckhoff, 'matteo-beckhoff', '2.1.0')
         r = self.run_sync('--check')
-        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(r.returncode, 0)
+        self.assertIn('docs/standards/twincat-st.md: aggiornata', r.stdout)
+
+    def test_regole_nuove_vecchia_poi_riscritto_con_la_versione(self):
+        self.run_sync()
+        self.new_rules()
+        r = self.run_sync('--check')
+        self.assertEqual(r.returncode, 4)
         self.assertIn('docs/standards/twincat-st.md: vecchia', r.stdout)
         self.assertEqual(self.run_sync().returncode, 0)
         self.assertIn('versione: 2.1.0', self.text('docs/standards/twincat-st.md'))
@@ -96,7 +109,7 @@ class Sync(unittest.TestCase):
         self.run_sync()
         p = self.repo / 'docs' / 'standards' / 'twincat-st.md'
         self.write(p, self.text('docs/standards/twincat-st.md').replace('regola plc', 'regola mia'))
-        self.plugin(self.beckhoff, 'matteo-beckhoff', '2.1.0')
+        self.new_rules()
         before = p.read_bytes()
         r = self.run_sync()
         self.assertNotEqual(r.returncode, 0)
@@ -121,7 +134,7 @@ class Sync(unittest.TestCase):
     def test_check_mancante_e_vecchia_codice_non_zero_e_distinto(self):
         mancante = self.run_sync('--check').returncode
         self.run_sync()
-        self.plugin(self.beckhoff, 'matteo-beckhoff', '2.1.0')
+        self.new_rules()
         vecchia = self.run_sync('--check').returncode
         self.assertNotIn(mancante, (0, vecchia))
         self.assertNotEqual(vecchia, 0)
@@ -131,7 +144,7 @@ class Sync(unittest.TestCase):
         self.run_sync('--check')
         self.assertEqual(self.snapshot(), before)
         self.run_sync()
-        self.plugin(self.beckhoff, 'matteo-beckhoff', '2.1.0')
+        self.new_rules()
         before = self.snapshot()
         self.run_sync('--check')
         self.assertEqual(self.snapshot(), before)
@@ -209,10 +222,12 @@ class Sync(unittest.TestCase):
         self.assertIn('versione: 2.0.0', self.text('docs/standards/twincat-st.md'))
 
         (self.beckhoff / '.claude-plugin' / 'plugin.json').unlink()
+        (self.repo / 'docs' / 'standards' / 'twincat-st.md').unlink()
         self.run_sync()
         self.assertIn('versione: 2.5.0', self.text('docs/standards/twincat-st.md'))
 
         (self.beckhoff / '.antigravity-plugin' / 'plugin.json').unlink()
+        (self.repo / 'docs' / 'standards' / 'twincat-st.md').unlink()
         self.run_sync()
         self.assertIn('versione: 3.0.0', self.text('docs/standards/twincat-st.md'))
 

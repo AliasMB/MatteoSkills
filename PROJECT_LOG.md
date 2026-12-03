@@ -2,6 +2,29 @@
 
 Diario del lavoro sulla repo `AliasMB/MatteoSkills`. Fino al 2026-12-01 il lavoro era tracciato solo nelle issue GitHub e nei commit.
 
+## 2026-12-03 — issue #25, prove reali Antigravity e review (Antigravity)
+
+Fatto (branch `fix/antigravity-hooks-25`, `69239c6`, `matteo-core` 1.11.6):
+- Prove reali 1–3 su Antigravity tutte passate (nessuna vecchia copia `matteo-*` in `~/.gemini/config/plugins/`):
+  1. `transcriptPath` corrisponde a `transcript.jsonl`: dopo `read_file` su `coding-rules/SKILL.md`, `write_file` su `.js` aggiorna `%TEMP%\matteo-coding-rules-<id>.json` (`["generale"]`) senza iniettare le regole una seconda volta.
+  2. Nuova sessione (`63f3dc87-8d6f-4dac-9ac9-3febc39a0bc7`, `flash`) senza leggere la skill: `write_file` su `.js` attiva `PreToolUse` → `PreInvocation`, che inietta `# Progettazione`.
+  3. `/code-review`: con `CODING_STANDARDS.md` aggiornato (`sync.py .`, uscita 0) `PreInvocation` inietta il percorso assoluto di `progettazione.md`; con blocco vuoto (`vecchia`, uscita 4) termina subito con `ERROR_MESSAGE` senza invocare il modello.
+- Prova 4 su `takumi-repo`: `sync.py ... --check` dà `CODING_STANDARDS.md: aggiornata` e `docs/standards/twincat-st.md: aggiornata`, uscita `0`.
+- `code-review` su `main...HEAD` (`69239c6`):
+  - Spec: 0 mancanze, 0 scope creep (punti 1–6 coperti; segnalata solo regex `codingRulesLoaded` dipendente dall'ordine campi JSON, già verificata dal vivo nella prova 1, e filtro `-Directory` diverso tra `.ps1` e `.sh`).
+  - Standards: 2 commenti nel corpo senza `!` (`coding-rules.js:92`, `sync.py:110`); 1 smell `Mysterious Name` (`note` in `scripts/install-antigravity.sh:22`).
+- Fix dalla review (`matteo-core` `1.11.7`): aggiunto prefisso `!` ai 2 commenti (`coding-rules.js:92`, `sync.py:110`), rinominata `note` → `printInstallNote` in `scripts/install-antigravity.sh`; unito `fix/antigravity-hooks-25` in `main` e chiusa l'issue #25.
+
+## 2026-12-03 — issue #25, hook Antigravity (Claude Code)
+
+Fatto (`matteo-core` 1.11.6):
+- `sync`: la versione nel blocco è informativa. Un bump con regole identiche non rende più la copia `vecchia` (su takumi-repo bloccava la review).
+- Punto 1: nessuna modifica, decisione di Matteo: il controllo prima della review resta legato a `/code-review` a inizio messaggio.
+- Punto 4: `codingRulesLoaded` riconosce `read_file` di `coding-rules/SKILL.md`.
+- Punto 5: gli installer avvisano delle vecchie copie `matteo-*` e del riavvio. Punti 2, 3 e 6 già chiusi con #22.
+
+Da verificare in Antigravity, con le vecchie copie spostate: formato del transcript passato in `transcriptPath`.
+
 ## 2026-12-02 — issue #22, verifiche reali e chiusura punti 2-8 (Antigravity)
 
 Fatto:
