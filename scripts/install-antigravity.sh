@@ -19,7 +19,7 @@ const norm = p => {
 
 fs.mkdirSync(path.dirname(configPath), { recursive: true });
 // Le copie in <config>/plugins hanno la precedenza su plugins.json: avvisa, non cancella.
-const note = () => {
+const printInstallNote = () => {
   const dir = path.join(path.dirname(configPath), "plugins");
   const old = fs.existsSync(dir) ? fs.readdirSync(dir).filter(n => n.startsWith("matteo-")) : [];
   for (const n of old) console.log(`ATTENZIONE: vecchia copia che nasconde il clone, spostala fuori dalla cartella plugins: ${path.join(dir, n)}`);
@@ -34,11 +34,11 @@ const entries = Array.isArray(cfg.entries) ? cfg.entries : [];
 const target = norm(pluginsDir);
 if (entries.some(e => e && typeof e.path === "string" && norm(e.path) === target)) {
   console.log(`Già registrato in ${configPath}: ${pluginsDir}`);
-  note();
+  printInstallNote();
   process.exit(0);
 }
 cfg.entries = [...entries, { path: pluginsDir }];
 fs.writeFileSync(configPath, JSON.stringify(cfg, null, 2) + "\n", "utf8");
 console.log(`Registrato in ${configPath}: ${pluginsDir}`);
-note();
+printInstallNote();
 ' "$PLUGINS_DIR" "$CONFIG_PATH"

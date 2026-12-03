@@ -107,7 +107,7 @@ def status(text, skill, body):
     m = HEAD.match(inner, 1) if inner.startswith('\n') else None
     if not m or sha(inner[m.end():]) != m.group(3):
         return 'modificata a mano'
-    # La versione nel blocco è solo informativa: un bump del plugin con regole identiche non blocca la review.
+    # ! La versione nel blocco è solo informativa: un bump del plugin con regole identiche non blocca la review.
     if (m.group(1), inner[m.end():]) != (skill, body):
         return 'vecchia'
     return 'aggiornata'
