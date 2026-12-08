@@ -276,3 +276,4 @@ Prova eseguita da Matteo con Antigravity 2.38.0 e la copia del ramo (commit `f98
 Da verificare:
 - Restano parole di controllo nella conversazione Antigravity di Matteo `136e965a…` (usata per guidare la prova) e in `~/.gemini/antigravity/conversation_summaries.db`: la cancella Matteo dall'app.
 - Unione del ramo a `main` e push: con il sì di Matteo.
+- Ramo `feat/regole-ogni-agente-27` unito a `main` (merge `b0fcb88`) e pubblicato, con il sì di Matteo. Test e `claude plugin validate .` verdi su `main`. Ticket #27–#32 ancora aperti su GitHub.
