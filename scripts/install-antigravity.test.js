@@ -6,6 +6,9 @@ const { spawnSync } = require('child_process');
 
 const SCRIPT = path.join(__dirname, 'install-antigravity.js');
 
+// `git commit -a` passa GIT_INDEX_FILE al pre-commit: senza questa pulizia il test scrive nell'indice del repo vero.
+for (const k of Object.keys(process.env)) if (k.startsWith('GIT_')) delete process.env[k];
+
 function git(cwd, ...args) {
   const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
   if (r.status !== 0) {

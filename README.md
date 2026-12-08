@@ -46,10 +46,29 @@ Il flusso di lavoro è quello di mattpocock-skills: `/to-spec` → `/to-tickets`
 
 | Momento | Chi scatta | Cosa fa |
 |---|---|---|
-| Apertura sessione | `inject.js`, `coding-rules.js` (`SessionStart`) | inserisce `matteo-habits.md`; una riga se la cartella di lavoro contiene codice |
-| Prima modifica di un file di codice nella sessione | `coding-rules.js` (`PreToolUse` `Edit`/`Write` o `edit_file`/`write_file`) | inserisce `progettazione.md` + il file di progettazione del linguaggio (es. `progettazione-plc.md`), se `coding-rules` non è già caricata; nel repo git lancia `sync --check` e riporta l'esito. Su Antigravity il testo arriva all'LLM dopo la modifica, alla `PreInvocation` successiva |
+| Apertura sessione | `inject.js`, `coding-rules.js` (`SessionStart`) | inserisce `matteo-habits.md`; se la cartella di lavoro contiene codice, una riga e gli avvisi sui controlli (sotto). Dopo una compattazione (Claude Code) chiede di avvisare Matteo, che decide se far rileggere le regole |
+| Avvio di un sotto-agente (solo Claude Code) | `coding-rules.js` (`SubagentStart`) | una riga con il percorso della mappa, se la cartella contiene codice |
+| Prima modifica di un file di codice, per ogni agente | `coding-rules.js` (`PreToolUse` `Edit`/`Write`/`MultiEdit` o `edit_file`/`write_file`; `PostToolUse` `Read`) | Claude Code: nega la modifica finché l'agente non ha letto per intero, con `Read`, `progettazione.md` e il file di progettazione del linguaggio (es. `progettazione-plc.md`). Il blocco contiene mappa, percorsi ed esito di `sync --check`. File mancante: avviso, nessun blocco. Antigravity: la modifica passa e il testo arriva alla `PreInvocation` successiva, se `coding-rules` non è già letta |
 | Dopo ogni modifica | `checks.js` (`PostToolUse` `Edit`/`Write` o `edit_file`/`write_file`) | lancia `checks.cmd --file <file>` del repo, se esiste; un errore torna all'LLM |
-| Prima di `mattpocock-skills:code-review` (tool Skill o comando `/`; su Antigravity `/code-review`; quella built-in di Claude Code è sempre bloccata) | `coding-rules.js` (`PreToolUse` Skill, `UserPromptSubmit` / `PreInvocation`) | `sync --check`: copia non `aggiornata` → review bloccata con motivo e azione; copia `aggiornata` → inserisce i percorsi dei file di progettazione da passare al sotto-agente Standards |
+| Prima di `mattpocock-skills:code-review` (tool Skill o comando `/`; su Antigravity `/code-review`; quella built-in di Claude Code è sempre bloccata) | `coding-rules.js` (`PreToolUse` Skill, `UserPromptSubmit` / `PreInvocation`) | trova il repo dal percorso negli argomenti o dalla cartella corrente (non trovato → bloccata), poi `sync --check`: copia non `aggiornata` → review bloccata con motivo e azione; copia `aggiornata` → inserisce i percorsi dei file di progettazione da passare al sotto-agente Standards |
+
+Avvisi sui controlli, una volta per sessione e per repo, all'avvio (solo se la cartella contiene codice) e alla prima modifica. L'app desktop di Claude non mostra il messaggio diretto dell'hook: l'avviso arriva a Matteo perché il testo chiede all'LLM di riportarlo (se lo consuma un sotto-agente, dipende dal suo rapporto):
+
+| Caso | Comportamento |
+|---|---|
+| Repo di AliasMB con `.githooks/pre-commit` spento | imposta `core.hooksPath` a `.githooks` e avvisa |
+| Come sopra, ma con altri hook in `.git/hooks` | non attiva, perché li spegnerebbe: chiede conferma a Matteo |
+| Repo di altri, o proprietario non riconoscibile | non attiva, chiede conferma a Matteo |
+| `core.hooksPath` già impostato altrove | non lo cambia, avvisa |
+| Repo senza pre-commit, cartella che non è un repo, repo senza `checks.cmd` | avvisa |
+
+Su Antigravity (provato con Antigravity 2.38.0, `matteo-core` 1.12.4, issue #32):
+- Il blocco della modifica è escluso: la modifica passa. Se l'agente non ha già letto `coding-rules/SKILL.md` con `read_file`, le regole arrivano alla `PreInvocation` successiva.
+- Non c'è un evento per l'avvio del sotto-agente. Un sotto-agente lanciato con `invoke_subagent` è una conversazione nuova (`conversationId` suo, `rootConversationId` del padre): riceve `SessionStart`, quindi la riga di avvio e il contratto, e ha uno stato suo. Gli avvisi sui controlli valgono per conversazione, quindi in un sotto-agente possono ripetersi.
+- Non c'è un evento per la compattazione: `/compact` arriva solo come `PreInvocation`, senza `SessionStart`. L'avviso di compattazione non esiste su Antigravity.
+- `/code-review` è controllata all'inizio di ogni messaggio, non solo del primo della conversazione. Il blocco è un errore mostrato a Matteo; l'LLM non lo vede.
+
+Limite noto: un file cambiato da shell non passa dagli hook; lo controlla solo il pre-commit.
 
 Limite noto: in Claude Code, le skill di mattpocock installate con `npx skills`, senza plugin, hanno il nome `code-review` senza prefisso, quindi l'hook blocca anche quella. Installa il plugin `mattpocock-skills`.
 
