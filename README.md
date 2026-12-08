@@ -62,7 +62,11 @@ Avvisi sui controlli, una volta per sessione e per repo, all'avvio (solo se la c
 | `core.hooksPath` già impostato altrove | non lo cambia, avvisa |
 | Repo senza pre-commit, cartella che non è un repo, repo senza `checks.cmd` | avvisa |
 
-Su Antigravity restano esclusi il blocco della modifica, la riga ai sotto-agenti e l'avviso di compattazione. Non ancora provato in Antigravity vero: issue #32.
+Su Antigravity (provato con Antigravity 2.38.0, `matteo-core` 1.12.4, issue #32):
+- Il blocco della modifica è escluso: la modifica passa. Se l'agente non ha già letto `coding-rules/SKILL.md` con `read_file`, le regole arrivano alla `PreInvocation` successiva.
+- Non c'è un evento per l'avvio del sotto-agente. Un sotto-agente lanciato con `invoke_subagent` è una conversazione nuova (`conversationId` suo, `rootConversationId` del padre): riceve `SessionStart`, quindi la riga di avvio e il contratto, e ha uno stato suo. Gli avvisi sui controlli valgono per conversazione, quindi in un sotto-agente possono ripetersi.
+- Non c'è un evento per la compattazione: `/compact` arriva solo come `PreInvocation`, senza `SessionStart`. L'avviso di compattazione non esiste su Antigravity.
+- `/code-review` è controllata all'inizio di ogni messaggio, non solo del primo della conversazione. Il blocco è un errore mostrato a Matteo; l'LLM non lo vede.
 
 Limite noto: un file cambiato da shell non passa dagli hook; lo controlla solo il pre-commit.
 

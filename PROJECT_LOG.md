@@ -248,3 +248,31 @@ Prova dal vivo #31 da riga di comando (Claude Code 2.1.335, Haiku): passata per 
 - Altri casi pre-commit dal vivo (#31, CLI, Haiku, commit `c719d63`): repo di altri, `core.hooksPath` altrove, hook in `.git/hooks`, senza pre-commit, senza `checks.cmd`, cartella non git. Tutti passati: avviso riportato nella prima risposta, `core.hooksPath` non cambiato. Con questo la #31 è completa; resta la #32.
 - Esiti finali pubblicati nel ticket #31; materiale e conversazioni di prova cancellati.
 - Passaggio di consegne per Antigravity pubblicato nella #32. Il commit `cab4c68` citato lì ha lo stesso codice della punta del ramo: dopo cambia solo questo log.
+
+## 2026-12-08 — #32, materiale per la prova in Antigravity (Claude Code)
+
+Fatto:
+- Materiale in `%TEMP%\agy-prova-32` (fuori dai repo): copia di `matteo-core` e `matteo-beckhoff` dal ramo (commit `f986d08`, con `git archive`, non dall'installer) con parole di controllo e registro degli eventi (`hooks/prova-log.js`, più `prova-tutti.js` su `PostToolUse` `.*` e `PostInvocation` per scoprire lo strumento di modifica e i sotto-agenti); sei repo di prova (AliasMB spento, altri, `core.hooksPath` altrove, hook in `.git/hooks`, senza pre-commit né `checks.cmd`, cartella non git); `avvia-prova.ps1` e `ripristina.ps1` (backup e ripristino di plugin e `plugins.json`; `config.json` solo confrontato); `PROCEDURA.md` con i prompt per Matteo. Parole ed esito atteso in `_segreto\`.
+- Copia provata con eventi simulati in formato Antigravity: ogni punto produce la sua parola. Poi rigenerata da zero.
+- Il binario di Antigravity contiene solo gli eventi `SessionStart`, `PreInvocation`, `PostInvocation`, `PreToolUse`, `PostToolUse` (e `Stop`): nessun evento per sotto-agente né compattazione. Da confermare con la prova.
+
+Da verificare:
+- Matteo esegue `PROCEDURA.md`; poi analisi di `registro\eventi.jsonl` e `feedback\`, esiti nella #32, pulizia (cartella, stato `matteo-coding-rules-*` e `matteo-agy-queue-*` in `%TEMP%`, ricerca delle parole in MatteoSkills e in `~/.gemini`).
+- Due installazioni presenti: `Antigravity IDE` (ideVersion 2.7.0) e `antigravity`. Quale usa Matteo lo annota lui.
+
+## 2026-12-08 — #32, esiti della prova in Antigravity (Claude Code)
+
+Prova eseguita da Matteo con Antigravity 2.38.0 e la copia del ramo (commit `f986d08`, `matteo-core` 1.12.4), analisi di Claude su registro eventi e feedback. Modello `gemini-4-neon-medium` fino a S2.2, poi `gemini-4-hydrogen-medium` (dal registro). Tutto funziona dove Antigravity ha l'evento; nessuna correzione al codice.
+
+- Avvio sessione, prima modifica (`edit_file`, passa), seconda modifica (nessuna ripetizione), errore di `checks.cmd` (arriva all'LLM alla `PreInvocation` dopo): funzionano.
+- Prima modifica: le regole non sono state inserite dall'hook perché l'agente aveva già letto `coding-rules/SKILL.md`, `progettazione.md` e `progettazione-plc.md` con `read_file`. Il ramo che inserisce il testo non è stato esercitato dal vivo.
+- `/code-review`: bloccata da cartella non git, sia come primo messaggio sia nella stessa conversazione (`invocationNum` riparte da 0 a ogni messaggio); parte con il percorso del repo negli argomenti e da repo git. Il blocco è un `errorMessage` per Matteo: l'LLM non lo vede.
+- Pre-commit: tutti e sei i casi riportati nella prima risposta; `core.hooksPath` cambiato solo in `a-aliasmb`.
+- Sotto-agente: `invoke_subagent` crea una conversazione nuova (`rootConversationId` del padre), che riceve `SessionStart` e ha uno stato suo. Il sotto-agente, solo Python, non ha visto la parola TwinCAT.
+- Compattazione: `/compact` arriva solo come `PreInvocation`, nessun `SessionStart`: avviso non disponibile su Antigravity.
+- README aggiornato con questi limiti e la versione provata.
+- Pulizia: cartella `%TEMP%\agy-prova-32` e stato `matteo-coding-rules-<conversazione>` delle 13 conversazioni cancellati; configurazione di Antigravity uguale al backup. Zero parole di controllo in MatteoSkills e in `~/.claude/plugins`.
+
+Da verificare:
+- Restano parole di controllo nella conversazione Antigravity di Matteo `136e965a…` (usata per guidare la prova) e in `~/.gemini/antigravity/conversation_summaries.db`: la cancella Matteo dall'app.
+- Unione del ramo a `main` e push: con il sì di Matteo.
