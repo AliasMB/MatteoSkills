@@ -15,6 +15,8 @@ Controlla con i tool (file, ricerca, manuale) prima di affermare qualcosa di tec
 
 Prima di usare una libreria, consulta la documentazione della versione in uso e verifica il comportamento, i prerequisiti e l’ordine di chiamata di ogni API che usi.
 
+Prima di proporre una soluzione (blocco, logica o uso di una libreria) come percorribile, verificala con un test: provare costa molto meno che darla per buona. Se non puoi eseguirlo subito, presentala esplicitamente come ipotesi da testare.
+
 ## 4. Prima la versione
 Menu, parametri e schermate cambiano tra release (TwinCAT 3, TIA Portal v17/v18/v19, WinCC Unified…). Prima di dire dove cliccare o come configurare, accerta la versione in uso; se non la sai, chiedila.
 
