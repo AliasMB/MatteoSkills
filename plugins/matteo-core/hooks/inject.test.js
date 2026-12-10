@@ -22,6 +22,17 @@ test('stdin vuoto o non JSON -> testo grezzo di matteo-habits.md', () => {
   assert.strictEqual(run('non json').stdout, HABITS);
 });
 
+test('Claude Code SubagentStart -> matteo-habits con la regola 7 ridotta al paragrafo Esecutore', () => {
+  const r = run(JSON.stringify({ hook_event_name: 'SubagentStart', session_id: 's1', agent_id: 'a1' }));
+  assert.strictEqual(r.status, 0);
+  const out = JSON.parse(r.stdout).hookSpecificOutput;
+  assert.strictEqual(out.hookEventName, 'SubagentStart');
+  const ctx = out.additionalContext;
+  assert.ok(ctx.includes('## 1. ') && ctx.includes('## 6. ') && ctx.includes('## 8. '));
+  assert.match(ctx, /## 7\.[^\n]*\r?\nSe ti arriva un task da un coordinatore, sei l'esecutore\./);
+  assert.ok(!ctx.includes('Quando lanci un sotto-agente') && !ctx.includes('| Ruolo o incarico'));
+});
+
 test('Antigravity SessionStart -> JSON injectSteps con systemMessage', () => {
   const r = run(JSON.stringify({ hookEventName: 'SessionStart', conversationId: 'c1', workspacePaths: ['/w'] }));
   assert.strictEqual(r.status, 0);

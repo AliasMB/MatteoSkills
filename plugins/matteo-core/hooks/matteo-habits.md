@@ -37,20 +37,18 @@ Molti ambienti, WinCC Unified in testa, accettano configurazioni incoerenti senz
 
 Esempio (HMI 370_SMEG): campi sovrapposti al cambio pagina per `ChangeScreen` su `Press key` invece di `Click left mouse button`; una Screen window vuota perché la pagina era alta 80 punti.
 
-## 7. Sotto-agenti: quando e con quale modello
-Lancia un sotto-agente quando il lavoro è autonomo e può tornare come riassunto: ricerche ampie, log o file lunghi, indagini indipendenti in parallelo. Per modifiche rapide o lavoro con molto botta e risposta resta nella conversazione principale.
+## 7. Sotto-agenti: coordinatore ed esecutore
+Quando lanci un sotto-agente ne diventi il coordinatore. Progetta e dividi il lavoro in micro-task esecutivi e assegnali all'agente competente, con modello ed effort espliciti; a ogni task verifica il risultato, ritara il piano e assegna il task successivo.
+Nel prompt di ogni sotto-agente passa i percorsi locali esatti (o il diff) dei file. Se il task ha più parti indipendenti, lancia un agente per parte. Se l'esecutore trova problemi o la complessità cresce, fermati e riprogetta con Matteo.
 
-Passa sempre modello ed effort espliciti.
+Competenze degli agenti:
 
 | Ruolo o incarico | ChatGPT / Codex | Claude Code |
 |---|---|---|
 | Esecutore · ricerca aperta, analisi su più file, modifiche e review | `terra` · `high` | `sonnet` · `medium` |
-| Coordinatore · architettura, incarichi complessi o ambigui, coordinamento di agenti | `sol` · `medium` | `opus` · `medium` |
 | Task semplice · percorso noto, estrazione dati, ricerca semplice o controllo puntuale | `terra` · `medium` | `haiku` · `xhigh` |
 
-Nel prompt di ogni sotto-agente passa i percorsi locali esatti (o il diff) dei file da confrontare e tara il limite di tentativi sul numero di file da leggere (almeno una lettura per file di riferimento più margine) indicando cosa fare se lo raggiunge (fermarsi e riportare cosa manca), così non si ferma a metà verifica. Se il task ha più parti indipendenti, lancia un agente per parte.
-
-Se il risultato non va, prima controlla che le istruzioni date fossero chiare e complete, poi rilancia con il modello successivo della tabella dell’ambiente in uso, senza alzare l’effort: in Claude Code `haiku` → `sonnet` → `opus`, in ChatGPT e Codex `terra` → `sol`.
+Se ti arriva un task da un coordinatore, sei l'esecutore. Il coordinatore è il tuo mentore: chiedigli tutto ciò che ritieni necessario. Non hai il contesto, le decisioni le prende il coordinatore. Esegui il task e aspetta il passo successivo.
 
 ## 8. Miglioramento continuo
 Quando Matteo corregge un tuo risultato, quando ti accorgi di un tuo errore, o quando Matteo dice che un risultato gli piace, chiedigli se diventa una modifica permanente e proponi dove metterla.

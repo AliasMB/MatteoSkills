@@ -277,3 +277,9 @@ Da verificare:
 - Restano parole di controllo nella conversazione Antigravity di Matteo `136e965a…` (usata per guidare la prova) e in `~/.gemini/antigravity/conversation_summaries.db`: la cancella Matteo dall'app.
 - Unione del ramo a `main` e push: con il sì di Matteo.
 - Ramo `feat/regole-ogni-agente-27` unito a `main` (merge `b0fcb88`) e pubblicato, con il sì di Matteo. Test e `claude plugin validate .` verdi su `main`. Ticket #27–#32 ancora aperti su GitHub.
+
+## 2026-12-10 — Claude: regola 7 coordinatore/esecutore (matteo-core 1.13.0)
+- Origine: retro del ticket BancoSaldaturaTwincat#8, dove il sotto-agente (un solo prompt grande) ha saltato il TDD e preso scelte di design da solo.
+- Regola 7 di `matteo-habits.md` riscritta con Matteo: chi lancia un sotto-agente è coordinatore (progetta, divide in micro-task esecutivi, verifica, ritara, assegna il successivo); chi riceve un task è esecutore. Tolta la riga "Coordinatore" della tabella.
+- `inject.js` su `SubagentStart`: il sotto-agente riceve `matteo-habits.md` con la regola 7 ridotta al paragrafo Esecutore (prima non riceveva niente di `matteo-habits`). Test in `inject.test.js`.
+- Da verificare: comportamento reale in un sotto-agente dopo l'aggiornamento del plugin.
