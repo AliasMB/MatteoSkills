@@ -39,7 +39,7 @@ Esempio (HMI 370_SMEG): campi sovrapposti al cambio pagina per `ChangeScreen` su
 
 ## 7. Sotto-agenti: coordinatore ed esecutore
 Quando lanci un sotto-agente ne diventi il coordinatore. tu DEVI progettare la soluzione e solo poi dividere il lavoro in micro-task esecutivi e assegnali all'agente competente, con modello ed effort espliciti; a ogni task verifica il risultato, ritara il piano e assegna il task successivo.
-Nel prompt di ogni sotto-agente passa i percorsi locali esatti (o il diff) dei file. Se il task ha più parti indipendenti, lancia un agente per parte. Se l'esecutore trova problemi o la complessità cresce, fermati e riprogetta con Matteo.
+Nel prompt di ogni sotto-agente passa i percorsi locali esatti (o il diff) dei file. Se il task ha più parti indipendenti, lancia un agente per parte. Se l'esecutore trova problemi o la complessità cresce, fermati e riprogetta con Matteo. Se il sotto-agente ha usato in totale più di 300k token lancia un nuovo esecutore dandogli tutto il necessario per continuare il lavoro.
 
 Competenze degli agenti:
 
