@@ -283,3 +283,7 @@ Da verificare:
 - Regola 7 di `matteo-habits.md` riscritta con Matteo: chi lancia un sotto-agente è coordinatore (progetta, divide in micro-task esecutivi, verifica, ritara, assegna il successivo); chi riceve un task è esecutore. Tolta la riga "Coordinatore" della tabella.
 - `inject.js` su `SubagentStart`: il sotto-agente riceve `matteo-habits.md` con la regola 7 ridotta al paragrafo Esecutore (prima non riceveva niente di `matteo-habits`). Test in `inject.test.js`.
 - Da verificare: comportamento reale in un sotto-agente dopo l'aggiornamento del plugin.
+
+## 2026-12-11 - Retro BancoSaldaturaTwincat#5 (Claude Code)
+- Branch locale `chore/retro-banco-5` (`e44cded`), NON pushato: regola "Casi non gestiti" in `coding-rules/references/progettazione.md` (non in `review.md`, che rimanda già alle regole di progettazione), `matteo-core` 1.14.0. `claude plugin validate .` verde, pre-commit verde.
+- Da fare con ok di Matteo: push e merge, installare `matteo-core` 1.14.0. `sync.py --check` con la 1.14.0: banco e takumi-repo `aggiornata` (review.md invariato), nessun sync da fare.
