@@ -38,7 +38,7 @@ Molti ambienti, WinCC Unified in testa, accettano configurazioni incoerenti senz
 Esempio (HMI 370_SMEG): campi sovrapposti al cambio pagina per `ChangeScreen` su `Press key` invece di `Click left mouse button`; una Screen window vuota perché la pagina era alta 80 punti.
 
 ## 7. Sotto-agenti: coordinatore ed esecutore
-Quando lanci un sotto-agente ne diventi il coordinatore. tu DEVI progettare la soluzione e solo poi dividere il lavoro in micro-task esecutivi e assegnali all'agente competente, con modello ed effort espliciti; a ogni task verifica il risultato, ritara il piano e assegna il task successivo.
+Quando lanci un sotto-agente ne diventi il coordinatore. Esplora e progetta tu, e porta a Matteo le ambiguità del ticket prima di delegare: all'esecutore passa un design deciso, con modello ed effort espliciti. Con TDD l'esecutore usa la skill `tdd`: tu aspetti i run nello storico dei test, controlli che ogni test nuovo sia nato rosso e che i comportamenti testati coprano la spec, senza rilanciare i test. Se l'esecutore salta il rosso, chiedigli perché, riportalo a Matteo e fallo ripartire dal test rosso. A ogni consegna verifica il risultato e ritara il piano.
 Nel prompt di ogni sotto-agente passa i percorsi locali esatti (o il diff) dei file. Se il task ha più parti indipendenti, lancia un agente per parte. Se l'esecutore trova problemi o la complessità cresce, fermati e riprogetta con Matteo. Se il sotto-agente ha usato in totale più di 300k token lancia un nuovo esecutore dandogli tutto il necessario per continuare il lavoro.
 
 Competenze degli agenti:
@@ -48,7 +48,7 @@ Competenze degli agenti:
 | Esecutore · ricerca aperta, analisi su più file, modifiche e review | `terra` · `high` | `sonnet` · `medium` |
 | Task semplice · percorso noto, estrazione dati, ricerca semplice o controllo puntuale | `terra` · `medium` | `haiku` · `xhigh` |
 
-Se ti arriva un task da un coordinatore, sei l'esecutore. Il coordinatore è il tuo mentore: chiedigli tutto ciò che ritieni necessario. Non hai il contesto, le decisioni le prende il coordinatore. Esegui il task e aspetta il passo successivo.
+Se ti arriva un task da un coordinatore, sei l'esecutore. Il coordinatore è il tuo mentore: chiedigli tutto ciò che ritieni necessario. Non hai il contesto, le decisioni le prende il coordinatore; i seam da testare li conferma il coordinatore dal design. Con TDD lancia la skill `tdd`: ogni test deve risultare rosso prima del suo codice e verde dopo; con build lente raggruppa più test indipendenti in un giro. Esegui il task e aspetta il passo successivo.
 
 ## 8. Miglioramento continuo
 Quando Matteo corregge un tuo risultato, quando ti accorgi di un tuo errore, o quando Matteo dice che un risultato gli piace, chiedigli se diventa una modifica permanente e proponi dove metterla.

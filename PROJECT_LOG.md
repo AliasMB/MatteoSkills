@@ -2,6 +2,14 @@
 
 Diario del lavoro sulla repo `AliasMB/MatteoSkills`. Fino al 2026-12-01 il lavoro era tracciato solo nelle issue GitHub e nei commit.
 
+## 2026-12-11 — TDD verificato con storico JUnit, parte MatteoSkills (Claude Code)
+
+Fatto (branch `feat/tdd-storico-junit`, `matteo-core` 1.15.0, `matteo-beckhoff` 1.12.0), spec `Beckhoff/TakumiLib/SPEC-tdd-storico-junit.md` sez. 3:
+- `matteo-habits.md` regola 7: nuovo paragrafo coordinatore (niente micro-task) e paragrafo esecutore (skill `tdd`, seam dal coordinatore, rosso prima del codice, build lente raggruppate).
+- `inject.test.js` adeguato prima (rosso), poi `matteo-habits.md` (verde): `inject.js` non cambia, il paragrafo esecutore è letto dal file.
+- `twincat-st/SKILL.md`: righe TDD e "Prima di chiudere un ticket" con `.ci-runs/` e `tdd_check.py`.
+Da verificare: `tdd_check.py` esiste solo dopo le parti 1-2 della spec (takumi-repo, banco); le righe di SKILL.md lo citano in anticipo.
+
 ## 2026-12-03 — issue #25, prove reali Antigravity e review (Antigravity)
 
 Fatto (branch `fix/antigravity-hooks-25`, `69239c6`, `matteo-core` 1.11.6):
