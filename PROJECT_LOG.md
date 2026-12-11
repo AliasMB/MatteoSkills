@@ -285,5 +285,5 @@ Da verificare:
 - Da verificare: comportamento reale in un sotto-agente dopo l'aggiornamento del plugin.
 
 ## 2026-12-11 - Retro BancoSaldaturaTwincat#5 (Claude Code)
-- Branch locale `chore/retro-banco-5` (`e44cded`), NON pushato: regola "Casi non gestiti" in `coding-rules/references/progettazione.md` (non in `review.md`, che rimanda già alle regole di progettazione), `matteo-core` 1.14.0. `claude plugin validate .` verde, pre-commit verde.
-- Da fare con ok di Matteo: push e merge, installare `matteo-core` 1.14.0. `sync.py --check` con la 1.14.0: banco e takumi-repo `aggiornata` (review.md invariato), nessun sync da fare.
+- Branch `chore/retro-banco-5` (`e44cded`), unito con PR #34 (`99a2e9c`): regola "Casi non gestiti" in `coding-rules/references/progettazione.md` (non in `review.md`, che rimanda già alle regole di progettazione), `matteo-core` 1.14.0. `claude plugin validate .` verde, pre-commit verde.
+- Da fare: installare `matteo-core` 1.14.0. `sync.py --check` con la 1.14.0: banco e takumi-repo `aggiornata` (review.md invariato), nessun sync da fare.
