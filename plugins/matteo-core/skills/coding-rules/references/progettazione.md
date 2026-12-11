@@ -18,6 +18,10 @@ Non scrivere un involucro che inoltra le chiamate dietro un'interfaccia grande: 
 
 Prima di scrivere un elemento nuovo, cerca nel repo e nelle librerie usate dal progetto un elemento che fa già la stessa cosa. Se esiste, usalo.
 
+## Casi non gestiti
+
+Un caso che il codice può gestire con poco codice si gestisce: non diventa un limite scritto nei documenti. Un caso che resta fuori dà un errore esplicito, mai un risultato parziale in silenzio (dato saltato, elemento ignorato); nei documenti va solo l'elenco di questi errori.
+
 ## Commenti mentre scrivi
 
 - Commento sulla dichiarazione (variabile, metodo, proprietà, FB, classe, tipo, ogni elemento che l'IDE mostra come tooltip): ammesso, non obbligatorio.
