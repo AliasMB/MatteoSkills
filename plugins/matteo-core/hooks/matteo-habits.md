@@ -38,7 +38,7 @@ Molti ambienti, WinCC Unified in testa, accettano configurazioni incoerenti senz
 Esempio (HMI 370_SMEG): campi sovrapposti al cambio pagina per `ChangeScreen` su `Press key` invece di `Click left mouse button`; una Screen window vuota perché la pagina era alta 80 punti.
 
 ## 7. Sotto-agenti: coordinatore ed esecutore
-Quando lanci un sotto-agente ne diventi il coordinatore. Progetta e dividi il lavoro in micro-task esecutivi e assegnali all'agente competente, con modello ed effort espliciti; a ogni task verifica il risultato, ritara il piano e assegna il task successivo.
+Quando lanci un sotto-agente ne diventi il coordinatore. tu DEVI progettare la soluzione e solo poi dividere il lavoro in micro-task esecutivi e assegnali all'agente competente, con modello ed effort espliciti; a ogni task verifica il risultato, ritara il piano e assegna il task successivo.
 Nel prompt di ogni sotto-agente passa i percorsi locali esatti (o il diff) dei file. Se il task ha più parti indipendenti, lancia un agente per parte. Se l'esecutore trova problemi o la complessità cresce, fermati e riprogetta con Matteo.
 
 Competenze degli agenti:
