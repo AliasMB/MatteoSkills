@@ -96,6 +96,15 @@ Verificato con build su XAE 3.1.4026.28 (BancoSaldaturaTwincat #8, 2026-12-11).
 - Il `.gitignore` standard ignora `*.tmc` (artefatti di build): aggiungi un'eccezione per la cartella delle classi evento, es. `!Soluzione/<Sln>/Tmc/*.tmc`.
 - `F_CreateAllEventsInClass` (SPT_EventLogger) riempie l'array nell'ordine degli Id: con l'array `ARRAY[1..N]` l'indice coincide con l'Id dell'evento.
 
+## Cambio modo PackML con SPT
+
+Verificato su UmRT con XAE 3.1.4026.28, SPT BaseTypes 4.0.1, Tc3_PackML_V3 1.0.4.0 (BancoSaldaturaTwincat #3, 2026-12-11).
+
+- Da `Complete` il cambio modo verso `Manual` o `Production` è rifiutato, anche se il modo custom di partenza ha `bEnableUnitModeChangeComplete := TRUE`. Il modulo resta nel modo vecchio senza errori di stato.
+- Un cambio rifiutato non viene ritentato. `FB_PackML_BaseModule.ModeControl` alza `ModeCommandInvalid` e azzera la richiesta; `ChangeMode` ignora un modo uguale a quello già comandato. Lo stesso `ChangeMode` ripetuto dopo, in uno stato ammesso, non ha effetto.
+- Per questo un controllo esterno comanda `ChangeMode` solo in `Stopped`, `Idle` e `Aborted`. Da `Complete` comanda prima `Reset` (`Complete → Resetting → Idle`), poi cambia modo in `Idle`. Il `Resetting` di SPT comanda solo `Reset`/`Clear` ai figli: non pulisce allarmi e non chiama `StopModule`/`OnStopDone`.
+- In `Production` (configurazione SPT di default) `Hold` dal modulo radice porta tutti i sottomoduli in `Held` e `Unhold` li riporta in `Execute`.
+
 ## Interface Implementation — TwinCAT 3 Extension
 
 ```st
