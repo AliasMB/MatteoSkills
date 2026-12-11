@@ -27,7 +27,7 @@ Leggi il riferimento adatto prima di scrivere codice o avviare un collaudo. I fi
 |---|---|
 | Dopo ogni modifica e a ogni commit | controlli statici del repo (`checks.cmd`, hook git `pre-commit`), se il repo li ha. Gli hook li lanciano da soli. |
 | Prima del build | sintassi ST con la skill `plctools:plc-tools` |
-| Durante il TDD (`/mattpocock-skills:tdd`) | `ci.cmd` filtrato (`TAKUMI_TESTS=<categoria>`, `TEST_MEMORY_SLOWTESTING=0`) salva ogni run in `.ci-runs/` (`tdd_check.py save`); il coordinatore osserva la cartella con `Monitor` e lancia `tdd_check.py check` a ogni file nuovo |
+| Durante il TDD (`/mattpocock-skills:tdd`) | `ci.cmd` filtrato (`TAKUMI_TESTS=<categoria>`, `TEST_MEMORY_SLOWTESTING=0`) salva ogni run in `.ci-runs/` (`tdd_check.py save`); per il primo run rosso il codice nuovo ha solo le dichiarazioni e i corpi vuoti; il coordinatore lancia `Monitor` su `tdd_check.py watch .ci-runs` (una riga per run: test nuovi, regressioni, nato verde) |
 | Prima di chiudere un ticket | `ci.cmd` completo in modalità `checkMemory` (`TEST_MEMORY_SLOWTESTING` non impostata), in background (procedura sotto); poi `tdd_check.py clean .ci-runs` |
 | Al push | CI sul runner |
 

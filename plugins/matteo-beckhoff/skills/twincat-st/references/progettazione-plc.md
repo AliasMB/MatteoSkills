@@ -33,6 +33,8 @@ Obiettivo: provare le sequenze senza la macchina e arrivare in cantiere con logi
 
 Cosa fare: ogni componente ha un modo simulato che risponde come il reale: stessi stati, tempi plausibili, stessi errori. Se un componente non si può ancora simulare, aggiungi le modifiche che servono.
 
+Un finto di test che sostituisce un'interfaccia di libreria (es. `I_PackML_Control` di SPT) si scrive dal sorgente della libreria e ne imita rifiuti e condizioni (stati in cui un comando è accettato). Un finto che accetta tutto fa passare un controllo che con i moduli veri si blocca.
+
 ### R5. Ogni macchina sa esattamente cosa contiene
 
 Obiettivo: poter ricostruire, fra due anni, il software esatto di una macchina consegnata e sapere quali macchine hanno un certo bug.
