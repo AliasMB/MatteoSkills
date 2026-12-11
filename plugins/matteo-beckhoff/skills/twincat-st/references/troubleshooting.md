@@ -154,6 +154,7 @@
 - **Type mismatch in batch edits**: when refactoring data types, use `plc_grep_pou` to find ALL references before editing.
 - **Online change blocked**: warning 1302 means new external references — perform a full download instead.
 - **Retain memory exhausted (3802)**: an FB instance with even one `VAR RETAIN` member places the entire instance in retain area; split into separate FBs.
+- **C0037 '<x>' is no input of '<FB>'**: access to a `VAR` member of another FB from outside; see `advanced-patterns.md`, "Accesso a un'istanza di FB dall'esterno".
 - **Padding-induced size mismatch**: structs sent over EtherCAT/ADS must use `{attribute 'pack_mode' := '1'}` to match external definitions.
 
 ## References (Beckhoff InfoSys)

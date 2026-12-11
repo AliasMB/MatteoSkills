@@ -79,6 +79,23 @@ Speed SET:
     END_IF;
 ```
 
+## Accesso a un'istanza di FB dall'esterno
+
+Verificato con build su XAE 3.1.4026.28 (BancoSaldaturaTwincat #8, 2026-12-11).
+
+- Un membro `VAR` di un FB non si legge né si scrive dall'esterno, nemmeno per chiamare una property o un metodo di un FB annidato: `fbA.fbB.InSimulation := TRUE` dà `C0037 'fbB' is no input of 'FB_A'`. Esponi quello che serve dall'FB esterno con un metodo (es. `SimulaConsensi(...)`) o con una property.
+- Una property può restituire un array: `PROPERTY StatiModuli : ARRAY[1..8] OF E_PMLState`. Una sola property al posto di una per elemento.
+- Nella dichiarazione dell'istanza si possono inizializzare anche i `VAR_OUTPUT`, oltre ai `VAR_INPUT`: `fbMacchina : FB_Macchina := (Name := 'Macchina', o_bRichiestaRicercaZero := FALSE)`. Utile nei test per partire da uno stato diverso dal default.
+
+## Classi evento (TC_EVENTS) con una libreria-progetto
+
+Verificato con build su XAE 3.1.4026.28 (BancoSaldaturaTwincat #8, 2026-12-11).
+
+- Una classe evento si crea nel Type System del `.tsproj`. Per portarla dentro una libreria PLC va "pinnata" da XAE (Add Global Data Type / Pin Global Data Type): il formato su disco non è documentato, quindi non scriverla a mano nel `.plcproj`.
+- Alternativa file-based, usata nei progetti TPA (Zilmet347, AffilaturaCastellana354, BancoSaldaturaTwincat): un file `Tmc\<Classe>.tmc` (`<TcModuleClass><DataTypes><DataType>`, primo evento `InitReferenceEvent`) referenziato in ogni `.tsproj` che compila il codice, dentro `<System>`: `<TypeSystem><AdditionalTmcFile Name="<Classe>" File="..\Tmc\<Classe>.tmc"/></TypeSystem>`. Con questo `TC_EVENTS.<Classe>` si risolve anche nel codice di una libreria-progetto (`.tspproj`) della stessa soluzione.
+- Il `.gitignore` standard ignora `*.tmc` (artefatti di build): aggiungi un'eccezione per la cartella delle classi evento, es. `!Soluzione/<Sln>/Tmc/*.tmc`.
+- `F_CreateAllEventsInClass` (SPT_EventLogger) riempie l'array nell'ordine degli Id: con l'array `ARRAY[1..N]` l'indice coincide con l'Id dell'evento.
+
 ## Interface Implementation — TwinCAT 3 Extension
 
 ```st
